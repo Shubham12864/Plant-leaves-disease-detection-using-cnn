@@ -1,16 +1,24 @@
 {
   "name": "Plant Leaf Disease Detection Using CNN",
   "short_name": "PlantCNN",
-  "description": "Pure 2D CNN (ConvNeXt-V2) with Differentiable Saliency Gating & Conformal Safety Guard",
+  "description": "Pure 2D CNN (ConvNeXt-V2 with GRN), Spatial Saliency Gating, Conformal Risk Control, and Helmholtz OOD Detection across 14 crop species (8 botanical families) and 38 classes.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#090d16",
   "theme_color": "#16a34a",
   "icons": [
     {
-      "src": "samples/apple_scab.jpg",
+      "src": "icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/jpeg"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

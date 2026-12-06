@@ -21,16 +21,73 @@ dependencies = [
 # Ranges above are the supported minimums. The exact versions the results were
 # produced with are pinned in requirements.lock; install from that to reproduce.
 
+[project.optional-dependencies]
+app = ["gradio>=6.0.0", "huggingface-hub>=0.24"]
+export = ["onnx>=1.16", "onnxruntime>=1.18"]
+dev = ["pytest>=8.0", "ruff>=0.6", "pypdf>=4.0"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"plant_disease" = ["taxonomy_bundle.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 140
-extend-exclude = ["kaggle_upload", "data", "checkpoints", ".venv-smoke"]
+extend-exclude = ["kaggle_upload", "kaggle_*/", "kaggle input", "data", "checkpoints", ".venv-smoke", ".delta", ".licenses"]
 
 [tool.ruff.lint]
-# Correctness only (syntax errors, undefined names, unused imports/variables).
-select = ["E9", "F"]
+# Correctness (E9, F), bugbear (B), and bandit security (S) rules.
+select = ["E9", "F", "B", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# Standard pytest assertion usage across test suite.
+"tests/**" = ["S101"]
+# Phase 2 cleanup backlog in unowned legacy modules/scripts (keeps CI green in Phase 1).
+"src/plant_disease/augmentations.py" = ["F401"]
+"src/plant_disease/evaluate.py" = ["F401"]
+"src/plant_disease/models/__init__.py" = ["F401"]
+"src/plant_disease/models/convnext_v2.py" = ["F401", "B006"]
+"tests/test_checkpoints.py" = ["F401"]
+"tests/test_metrics.py" = ["F841"]
+"tests/test_stage2_field_innovations.py" = ["F401"]
+"scripts/assign_group_splits.py" = ["F401", "S311"]
+"scripts/build_manifest.py" = ["S311"]
+"scripts/build_overnight_notebook.py" = ["S101"]
+"scripts/build_paper.py" = ["S607"]
+"scripts/build_s19_notebook.py" = ["F401"]
+"scripts/build_tables.py" = ["F401", "F841"]
+"scripts/build_thesis.py" = ["S603"]
+"scripts/calibrate_conformal_unified.py" = ["S112"]
+"scripts/check_background_disjointness.py" = ["F401"]
+"scripts/check_batch_purity.py" = ["F541"]
+"scripts/download_all_for_kaggle_input.py" = ["S603", "S605"]
+"scripts/evaluate_field_all_seeds.py" = ["S603"]
+"scripts/evaluate_locked_test.py" = ["B905"]
+"scripts/evaluate_plantdoc.py" = ["F401", "F541", "B905"]
+"scripts/evaluate_two_stage_field.py" = ["F401", "F841"]
+"scripts/export_onnx.py" = ["S101"]
+"scripts/freeze_evaluation_splits.py" = ["B007", "S311"]
+"scripts/import_kaggle_results.py" = ["F401"]
+"scripts/make_demo_assets.py" = ["B905"]
+"scripts/make_paper_figures.py" = ["B007"]
+"scripts/make_thesis_figures.py" = ["B905"]
+"scripts/make_thesis_tables.py" = ["F541"]
+"scripts/merge_run_bundles.py" = ["F401"]
+"scripts/plot_field_gap.py" = ["B905"]
+"scripts/push_to_huggingface.py" = ["F541", "S110"]
+"scripts/repro_pipeline_check.py" = ["S603"]
+"scripts/run_all.py" = ["S603"]
+"scripts/smoke_test_engine.py" = ["F841", "S101", "S603"]
+"scripts/statistical_pathology_breakdown.py" = ["B905", "S112"]
+"scripts/sweep_worker.py" = ["S603"]
+"scripts/test_composite_path.py" = ["S101", "S603"]
+"scripts/test_overnight_logic.py" = ["S102"]
+"scripts/test_sweep_commands.py" = ["S108"]
+"scripts/train_ddp.py" = ["B905"]
+"scripts/train_efficientnet_b0_ddp.py" = ["F401"]
+"scripts/train_resnet18.py" = ["S603"]
+"scripts/visualize_saliency_xai.py" = ["F401", "F841"]

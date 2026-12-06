@@ -10,7 +10,7 @@ direction of effect and a decision rule. Where the data contradicted our expecta
 the hypothesis was recorded as not supported rather than reframed after the fact.
 
 Two rules govern the numbers in this report. Every reported value is produced by a
-script from a stored artifact, and `scripts/build\_tables.py --verify` fails if a
+script from a stored artifact, and \texttt{scripts/build\_tables.py --verify} fails if a
 document quotes a figure the registry does not contain. Test data is touched only
 where stated, and the number of times it has been scored is disclosed.
 
@@ -33,6 +33,7 @@ SmallCNN & 398,662 & $128\times128$ & low-capacity control \\
 ResNet18 & 11,196,006 & $224\times224$ & mid-capacity baseline \\
 EfficientNet-B0 & 4,056,226 & $224\times224$ & efficient compound scaling \\
 ConvNeXt-Tiny & 27,849,350 & $224\times224$ & modern conv block design \\
+\texttt{UnifiedGatedPlantCNN} & 28,250,165 & $224\times224$ & Phase~III GRN + Stage-2 gate + dual head \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -108,6 +109,41 @@ Paired comparisons use a bootstrap over images where the comparison is within a
 single checkpoint, and the paired $t$ interval over seeds where the comparison is
 between training runs. With three seeds the latter has two degrees of freedom and is
 correspondingly wide. It is reported as it is rather than as significance.
+
+\section{Phase III Unified Gated Architecture and Calibration}
+
+To mitigate field domain shift without external object detectors, Phase~III extends the
+ConvNeXt-Tiny backbone into \texttt{UnifiedGatedPlantCNN} (28,250,165 parameters):
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{ConvNeXt-V2 GRN Blocks:} Each inverted bottleneck stage (depths $3, 3, 9, 3$;
+      widths $96, 192, 384, 768$) applies Global Response Normalization
+      \cite{woo2023convnext} to counteract texture-induced feature collapse.
+\item \textbf{Stage-2 Spatial Saliency Gate:} A $3\times 3$-to-$1\times 1$ spatial
+      attention branch \cite{woo2018cbam, oktay2018attention} with GroupNorm, GELU,
+      initial bias $2.0$, and sigmoid activation modulates Stage-2 maps
+      $f_2(x)\in\mathbb{R}^{384\times 14\times 14}$ via
+      $\tilde{f}_2(x) = f_2(x)\odot(\alpha + (1-\alpha)M(x))$ ($\alpha = 0.10$),
+      regularized by $\mathcal{L}_{\text{mask}} = |\bar{M}-0.35| + 0.25\max(0, 0.06-\mathrm{std}(M))$.
+\item \textbf{Hierarchical Dual Head:} Coupled heads predict 14 crop categories (across 8
+      botanical families) and 38 pathology classes via
+      $\hat{z} = \mathrm{LN}(\bar{z}) + W_p\,\mathrm{softmax}(z_c)$, with temperature-scaled
+      Bayesian coupling $P_{\text{joint}}(d\mid x)\propto P_{T_d}(d\mid x)P_{T_c}(\text{crop}(d)\mid x)$.
+\item \textbf{Multi-Task OE Objective:} Initializing from PlantVillage-pretrained
+      \texttt{convnext\_tiny\_best.pt} (18 \texttt{layer\_scale} tensors folded into
+      \texttt{pwconv2}), co-training runs 12 epochs (6,144 50/50 PlantDoc/PlantVillage
+      samples per epoch, batch 64, seed 42, differential LRs $5\times 10^{-5}$ backbone and
+      $3\times 10^{-4}$ heads/gating/GRN) optimizing
+      $\mathcal{L}_{\text{dis}}(\text{ls}=0.05) + 0.35\mathcal{L}_{\text{crop}} + 0.10 D_{\text{KL}} + 0.06\mathcal{L}_{\text{mask}} + 0.08\mathcal{L}_{\text{energy-OE}}$
+      with margins $m_{\text{in}}=-7.0$, $m_{\text{out}}=-2.0$ against 85 non-plant CIFAR-100
+      classes \cite{liu2020energy, hendrycks2019, krizhevsky2009}.
+\item \textbf{Zero-Leakage Calibration, Conformal Sets, and Edge Export:} Temperatures
+      ($T_d=1.1085, T_c=1.4322$) and RAPS hyperparameters are fitted strictly on
+      \texttt{PlantDoc-Val} ($n=342$); APS/RAPS/THR quantiles $\hat{q}_{1-\alpha}$ and
+      95th-percentile free-energy threshold $\tau_E = -6.27$ are calibrated strictly on
+      \texttt{PlantDoc-Calib} ($n=342$) \cite{vovk2005algorithmic, romano2020, angelopoulos2021raps, angelopoulos2023}.
+      Models are exported to FP32, dynamic INT8, and Web-Hybrid INT8 ONNX graphs
+      (\texttt{MatMulInteger} only, eliminating \texttt{ConvInteger} for browser WASM).
+\end{enumerate}
 
 \section{Reproducibility}
 

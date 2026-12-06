@@ -1,4 +1,9 @@
-Runtime,Model Size (MB),Mean Latency (ms),P95 Latency (ms),Throughput (FPS),Size Reduction
-PyTorch FP32 (Base),107.8 MB,73.6798383000314,83.02884405034092,13.572233911913644,0.0%
-ONNX Runtime FP32,107.9 MB,95.68897847993867,145.6519263500922,10.450524353853892,-0.0%
-ONNX Runtime INT8 (Edge Optimized),27.7 MB,293.6606845400638,403.8995851499749,3.405290706742772,74.3%
+Thread Mode,Threads,Runtime,Model Size (MB),Size Reduction (%),Mean Latency (ms),Median Latency (ms),P95 Latency (ms),P99 Latency (ms),Throughput (FPS)
+single_thread_edge,1,pytorch_fp32,107.83,0.0,237.147,234.592,247.922,252.996,4.22
+single_thread_edge,1,onnx_fp32,107.89,-0.05,213.51,211.513,224.015,232.119,4.68
+single_thread_edge,1,onnx_int8,27.69,74.32,335.005,333.492,346.689,354.3,2.99
+single_thread_edge,1,onnx_web_hybrid,33.97,68.5,151.072,150.685,156.856,160.66,6.62
+default_multithread,default,pytorch_fp32,107.83,0.0,74.903,73.876,83.864,105.673,13.35
+default_multithread,default,onnx_fp32,107.89,-0.05,81.677,77.749,113.118,158.497,12.24
+default_multithread,default,onnx_int8,27.69,74.32,320.191,310.121,376.651,407.039,3.12
+default_multithread,default,onnx_web_hybrid,33.97,68.5,65.312,62.187,101.231,135.261,15.31

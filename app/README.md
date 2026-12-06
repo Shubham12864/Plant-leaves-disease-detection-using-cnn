@@ -1,5 +1,7 @@
 # Leafread frontend
 
+> **Archive / Demo-Only Notice:** `app/static/` is an archived Phase-1 static demo frontend built for the earlier EfficientNet-B0 baseline (`js/demo-data.js` replays precomputed predictions unless connected to an external `/api/predict` service). For the active **Unified Gated ConvNeXt-V2** diagnostic applications, use [`../app.py`](../app.py) (Gradio UI) or [`../deploy/hf_static_space/`](../deploy/hf_static_space/) (live offline-capable ONNX Runtime WebGPU/WASM PWA).
+
 A static frontend for the BT40 leaf disease project. No build step, no framework, no server required:
 open the HTML files directly, or serve the folder with any static server.
 

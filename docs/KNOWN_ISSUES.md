@@ -135,3 +135,25 @@ Fixed by passing `PYTHONPATH=/kaggle/working/src` in every subprocess environmen
 The training half was unaffected, and the field evaluation was re-run locally from
 the returned checkpoints, so no result was lost.
 
+---
+
+## 2026-11-28 / 2026-12-06 Resolution Log (Phase III Zero-Leakage & Verification Hardening)
+
+| Item / Defect | Resolution Summary | Verified Evidence |
+|---|---|---|
+| **D02** (`plantvillage_development.summary.json` split drift) | Regenerated `data/manifests/plantvillage_development.summary.json` directly via `scripts/freeze_evaluation_splits.py` to match the exact 43,306 development rows (`36,762` train / `6,544` validation) with `source_manifest_sha256` `f7282e8f16c7...`. | `data/manifests/plantvillage_development.summary.json` |
+| **D09** (`PlantDoc` lacked validation/calibration splits) | Built a deterministic, zero-leakage 4-way split on `PlantDoc` (`PlantDoc-Train` 1,597 / `PlantDoc-Val` 342 / `PlantDoc-Calib` 342 / `PlantDoc-Quarantine` 61), keeping blind `PlantDoc/test` (`n=236`) and `PlantVillage/test` (`n=10,709`) untouched until final reporting. | `reports/unified_extended/plantdoc_split_audit.json`, `scripts/build_unified_extended_pretrain_notebook.py` |
+| **D14** (duplicate calibration/metric logic) | Centralized temperature scaling, ECE/adaptive-ECE/MCE/Brier, hierarchical joint probability coupling, APS/RAPS/THR conformal calibration, and bootstrapped OOD metrics in `src/plant_disease/calibration.py` and `src/plant_disease/diagnostic_engine.py`. | `src/plant_disease/calibration.py`, `tests/test_calibration.py`, `tests/test_regression_fixes.py` |
+| **D23** (unpinned dependencies & no test suite) | Pinned dependency graphs in `requirements.lock` and `uv.lock`; expanded automated test coverage to a **74-test pytest suite** across `tests/` (68 passed locally, 6 baseline-checkpoint contract tests skipped when git-ignored `checkpoints/` `.pt` files are absent) alongside six reproducibility gates in `scripts/run_all.py --check`. | `requirements.lock`, `uv.lock`, `tests/` |
+| **Label Poisoning & Test Leakage Quarantine** | Audited and quarantined 61 contaminated PlantDoc rows (`16` exact/near-duplicate test leaks, `45` cross-class label conflicts) before co-training `unified_gated_cnn_extended_v2`; verified recovery of all 4 formerly poisoned PlantVillage classes (`97.92%`–`100.00%` recall on `PlantVillage/test`). | `reports/unified_extended/plantdoc_split_audit.json`, `reports/unified_extended/statistical_benchmark_summary.json` |
+| **Conformal, OOD & Web Runtime Fixes** | Fitted temperatures ($T_d=1.1085, T_c=1.4322$) and RAPS parameters strictly on `PlantDoc-Val`; calibrated conformal quantiles ($\hat{q}_{0.95}=0.999772$ APS) and CIFAR-100 OE Helmholtz energy threshold ($\tau_E=-6.27$, `0.9860` macro AUROC across 38,912 OOD images) strictly on `PlantDoc-Calib`; eliminated `ConvInteger` in `unified_gated_plant_cnn_web.onnx` (`33.97 MB`, `65.31 ms` multithread CPU, `99.58%` `PlantDoc/test` top-1 parity); synced `calibration_config.json` and `taxonomy_bundle.json` into `deploy/hf_static_space/`. | `reports/unified_extended/conformal_calibration_results.json`, `reports/unified_extended/ood_benchmark_results.json`, `reports/unified_extended/onnx_benchmark_results.json` |
+| **Registry & Citation Audit Sync** | Registered all Phase III runs in `results/registry.json`, regenerated `reports/generated/*` via `scripts/build_tables.py`, corrected misattributed Stage-2 gate / PlantDoc / ConvNeXt citations across `paper/paper.tex` and `thesis/`, and recompiled PDFs with zero undefined references. | `results/registry.json`, `paper/paper.pdf`, `thesis/submission/build/main.pdf` |
+
+### Remaining Scope Boundaries (Honest Ceiling)
+
+- **Small external field sample (`PlantDoc/test`, `n=236`):** Confidence intervals on single-split field accuracy remain ~11.9 pp wide (`[62.29%, 74.15%]`); per-class field support is 4–12 images.
+- **Zero test rows for `Tomato___Spider_mites Two-spotted_spider_mite`:** Eleven of 38 PlantVillage classes (10 PV-only classes plus `Tomato___Spider_mites`, which has 2 rows in `PlantDoc-Train` and 0 in `PlantDoc/test`) have zero support in `PlantDoc/test` and are excluded from 27-class macro averages.
+- **Single Phase III seed & single field dataset:** `unified_gated_cnn_extended_v2` reflects `seed=42` on one public field benchmark; multi-seed replication and a second independent expert-annotated field corpus remain future work.
+- **Hugging Face remote upload pending credentials:** Updated ONNX/calibration/static-PWA assets in `deploy/` are verified locally, while pushing updates to Hugging Face Hub/Spaces via `scripts/push_to_huggingface.py` requires an active `HF_TOKEN`.
+- **API metadata attribution notices:** Local third-party API notice files for literature/chemistry/biology metadata lookups are stored under `.licenses/` (`literature_search_arxiv`, `literature_search_openalex`, `chembl_database`, `pubchem_database`, `uniprot_database`).
+

@@ -2,81 +2,94 @@
 
 This part reports the work completed for Phase~III of project BT40. It documents the
 transition from the mid-term failure-mode diagnosis (where baseline models dropped from
-99.3\,\% in-domain to 20.9\,\% in the field) to the end-to-end engineering and scientific
-solution: the \textbf{Unified Gated ConvNeXt-V2} architecture with autonomous spatial
-saliency gating, hierarchical botanical conditioning, split conformal risk control,
-free-energy out-of-distribution detection, edge INT8/WebAssembly ONNX quantization, and
-live zero-server web deployments. Where Phase~III supersedes a mid-term statement, it
-explicitly notes the advancement.
+99.28\,\% in-domain to 20.85\,\% five-seed mean in the field) to the end-to-end engineering
+and scientific solution: \texttt{UnifiedGatedPlantCNN} (28.25M parameters) with ConvNeXt-V2
+Global Response Normalization (GRN), Stage-2 spatial saliency gating, hierarchical
+botanical conditioning across 14 crop categories in 8 botanical families and 38 disease
+classes, zero-leakage split conformal risk control, CIFAR-100 outlier-exposed free-energy
+OOD detection, edge ONNX quantization, and live browser deployments. Where Phase~III
+supersedes a mid-term statement, it explicitly notes the advancement.
 
 \section{System architecture and design}
 
 The Phase~III system architecture transitions from standard classification backbones to a
-holistic, single-stage differentiable architecture designed specifically for the visual and
+single-stage differentiable architecture designed specifically for the visual and
 botanical challenges of unstructured agricultural environments.
 
 Standard agricultural vision pipelines often rely on two-stage architectures: an external
 object detector (e.g., YOLO) to produce leaf bounding boxes, followed by a separate disease
-classifier. Such two-stage approaches double inference latency, introduce cascading
-detection errors, and fail under dense, overlapping crop canopies. To solve this without
-pipeline complexity, we developed the \textbf{Unified Gated ConvNeXt-V2} architecture:
-a pure 2D convolutional neural network incorporating Global Response Normalization (GRN),
-stage-2 autonomous spatial saliency gating, and hierarchical dual-head inference.
+classifier. Such two-stage approaches add extra model weights, introduce cascading
+detection errors, and yield minimal zero-shot benefit on unadapted features (EfficientNet-B0
+shifts from 17.37\,\% to 18.22\,\% with YOLO11 cropping, while ConvNeXt-Tiny drops from
+26.27\,\% to 22.88\,\%). To solve this without external detector glue, we developed
+\texttt{UnifiedGatedPlantCNN}: a pure 2D convolutional network incorporating ConvNeXt-V2
+GRN blocks, Stage-2 differentiable spatial saliency gating, and hierarchical dual-head
+inference.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.82\textwidth]{fig_crop_confusion.png}
-\caption{Cross-crop validation matrix of the Unified Gated ConvNeXt-V2 across 14 botanical
-crop families, demonstrating strong diagonal separation and robust multi-crop conditioning.}
+\caption{Field crop confusion matrix of \texttt{UnifiedGatedPlantCNN} on zero-leakage
+blind \texttt{PlantDoc/test} ($n=236$, 85.17\,\% crop accuracy across 13 present crops out of
+14 crop categories spanning 8 botanical families; Orange has zero test rows in PlantDoc).}
 \label{fig:crop-confusion}
 \end{figure}
 
 The primary architectural innovations comprise four integrated components:
 
-\textbf{1. Global Response Normalization (GRN) Backbone.} Built upon ConvNeXt-V2 blocks,
-the feature extractor incorporates GRN layers that compute feature L2-norms across spatial
-dimensions to modulate channel contrast:
+\textbf{1. Global Response Normalization (GRN) Backbone.} Built upon four ConvNeXt-V2 stages
+(depths $3, 3, 9, 3$; channel widths $96, 192, 384, 768$), the feature extractor incorporates
+GRN layers that compute feature $L_2$-norms across spatial dimensions to modulate channel
+contrast:
 \begin{equation}
-\mathcal{G}(x)_c = x_c \cdot \left( \frac{\|x_c\|_2}{\frac{1}{C}\sum_{j=1}^C \|x_j\|_2 + \epsilon} \right) + x_c
+\mathcal{G}(x)_c = \gamma_c \cdot x_c \cdot \left( \frac{\|x_c\|_2}{\frac{1}{C}\sum_{j=1}^C \|x_j\|_2 + \epsilon} \right) + \beta_c + x_c
 \end{equation}
-This prevents feature saturation across repetitive leaf vein textures and prevents channel
-domination by prominent non-leaf background textures (such as soil ridges and greenhouse frames).
+This prevents feature saturation across repetitive leaf venation and suppresses channel
+domination by non-leaf background textures.
 
-\textbf{2. Differentiable Stage-2 Spatial Saliency Gating.} Rather than processing the entire
-scene uniformly, an autonomous $1 \times 1$ convolutional gating branch operates on the Stage-2
-feature representation $f_2(x) \in \mathbb{R}^{H_2 \times W_2 \times C_2}$:
+\textbf{2. Differentiable Stage-2 Spatial Saliency Gating.} Rather than cropping inputs
+prior to encoding, a learnable attention gating branch operates directly on Stage-2
+feature maps $f_2(x) \in \mathbb{R}^{384 \times 14 \times 14}$. A $3\times 3$ convolution
+reduces channel depth to 96, passes through single-group GroupNorm and GELU, and projects
+via $1\times 1$ convolution (initialized with bias $2.0$ to avoid early gradient starvation)
+and sigmoid $\sigma(\cdot)$ to produce $M(x) \in [0, 1]^{1 \times 14 \times 14}$.
+Feature maps are softly modulated with residual floor $\alpha = 0.10$:
 \begin{equation}
-M(x) = \sigma(W_g * f_2(x)) \in [0, 1]^{H_2 \times W_2 \times 1}
+\tilde{f}_2(x) = f_2(x) \odot \big(\alpha + (1 - \alpha) M(x)\big)
 \end{equation}
-The feature representation is softly modulated via Hadamard product:
-\begin{equation}
-\tilde{f}_2(x) = f_2(x) \odot M(x)
-\end{equation}
-During training, an $L_1$ sparsity penalty $\mathcal{L}_{\text{saliency}} = \frac{1}{H_2 W_2}\sum M(x)$
-regularizes the gate. At convergence, the mean gate activation is $M(x) = 0.182$, achieving
-approximately 81.8\,\% autonomous attenuation of background clutter (soil, hands, sky, illumination
-glare) without requiring manual bounding-box annotations.
+During training, a target sparsity and non-collapse loss
+$\mathcal{L}_{\text{mask}} = |\bar{M} - 0.35| + 0.25 \max(0, 0.06 - \mathrm{std}(M))$
+regularizes the gate. In the converged epoch-9 checkpoint, mean gate activation stabilizes at
+$\bar{M} = 0.3479$ on \path{PlantDoc-Val} ($n=342$), $\bar{M} = 0.3516$ on \path{PlantDoc/test}
+($\approx 64.8\,\%$ mean background attenuation), and $\bar{M} = 0.3552$ on \path{PlantVillage/test}
+($\approx 64.5\,\%$ mean attenuation) without requiring bounding-box annotations.
 
 \textbf{3. Hierarchical Botanical Conditioning Dual-Head.} Standard classifiers predict
-disease classes independently, frequently making biologically impossible errors (e.g., predicting
-apple scab on a tomato leaf). Our architecture splits after Stage~4 global pooling into two
-specialized projection heads: a 14-class botanical crop family head $z_{\text{crop}}$ and a
-38-class pathology head $z_{\text{disease}}$. The inference engine computes the joint probability:
+38 disease classes flatly, permitting biologically impossible errors (e.g., assigning apple
+scab to tomato foliage). After Stage-3 global average pooling ($\bar{z}\in\mathbb{R}^{768}$)
+and LayerNorm, two coupled heads predict 14 crop categories (across 8 botanical families:
+Cucurbitaceae, Ericaceae, Fabaceae, Poaceae, Rosaceae, Rutaceae, Solanaceae, Vitaceae)
+and 38 pathology classes spanning oomycete (\emph{Phytophthora infestans}), true fungal
+(\emph{Venturia inaequalis}, \emph{Alternaria solani}, \emph{Puccinia sorghi},
+\emph{Gymnosporangium juniperi-virginianae}), bacterial (\emph{Xanthomonas} spp.,
+\emph{Candidatus} Liberibacter asiaticus), viral (TYLCV, ToMV), and arachnid mite
+(\emph{Tetranychus urticae}) agents. Soft crop probabilities project into the disease
+head via $\hat{z} = \mathrm{LN}(\bar{z}) + W_p\,\mathrm{softmax}(z_c)$, and temperature-scaled
+inference ($T_d = 1.1085$, $T_c = 1.4322$ fitted on \path{PlantDoc-Val}) computes:
 \begin{equation}
-P_{\text{joint}}(d) = P(d \mid x) \cdot P(\text{crop}(d) \mid x)
+P_{\text{joint}}(d \mid x) = \frac{P_{T_d}(d \mid x) \cdot P_{T_c}(\text{crop}(d) \mid x)}{\sum_{k=1}^{38} P_{T_d}(k \mid x) \cdot P_{T_c}(\text{crop}(k) \mid x)}
 \end{equation}
-where $\text{crop}(d)$ maps each disease class to its parent plant species, enforcing biological
-consistency across all diagnostic outputs.
 
-\textbf{4. Helmholtz Free Energy Out-of-Distribution (OOD) Detector.} To reliably identify
-non-crop inputs (e.g., random objects, human faces, barren ground) without depending on overconfident
-softmax outputs, the network incorporates an energy-based measurement:
+\textbf{4. Helmholtz Free Energy Out-of-Distribution (OOD) Detector.} To flag non-crop
+inputs without relying on overconfident softmax outputs, the network computes Helmholtz
+free energy on unscaled disease logits ($T=1.0$):
 \begin{equation}
-E(x; T) = -T \ln \sum_{i=1}^K \exp(z_i / T)
+E(x; T) = -T \ln \sum_{i=1}^{38} \exp(z_i / T)
 \end{equation}
-with temperature $T=1.0$. In-distribution leaf samples exhibit a characteristic negative free
-energy ($E(x) = -5.71 \pm 0.33$), providing an analytical screening threshold ($E_{\text{thresh}} = -3.50$)
-to reject unidentifiable field imagery before classification.
+Calibrating the 95th-percentile threshold on \path{PlantDoc-Calib} ($n=342$) yields
+$\tau_E = -6.27$ ($-6.2699$). In-distribution leaves cluster well below $\tau_E$
+(\path{PlantDoc/test} mean $-7.27 \pm 0.62$, 94.07\,\% TPR; \path{PlantVillage/test} mean
+$-7.48 \pm 0.37$, 99.83\,\% TPR), separating from non-plant inputs.
 
 \section{Methodology and implementation}
 
@@ -84,223 +97,242 @@ The Phase~III methodology was structured into three experimental and mathematica
 
 \textbf{1. Controlled Intervention Experiment.} To measure the causal influence of leaf versus
 background features, we performed a pre-registered swap intervention (\path{scripts/swap_localisation_test.py}).
-Each image was modified twice using high-resolution segmented donors of other classes: once replacing
-its leaf, and once replacing its background. A same-class donor measured the disruption caused by
-the composite seam alone (flip rate: 0.0436). On 298 validation images, leaf swapping altered the
-prediction 50.34\,\% of the time, while background swapping altered the prediction 21.81\,\% of the
-time (eight times higher than the 2.63\,\% chance level). This confirmed that while the leaf provides
-the primary signal, background entanglement accounts for substantial domain sensitivity.
+Each image was modified twice using segmented donors of other classes: once replacing its
+leaf, and once replacing its background. A same-class donor measured the disruption caused by
+the composite seam alone (flip rate: 0.0436). On 298 validation images, leaf swapping altered
+the prediction 50.34\,\% of the time, while background swapping altered the prediction 21.81\,\%
+of the time (over eight times higher than the 2.63\,\% chance floor). This confirmed that
+while the leaf provides the primary signal, background entanglement accounts for substantial
+domain sensitivity.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.78\textwidth]{fig_swap.png}
 \caption{Adoption rates in the swap intervention experiment. Swapping the leaf (blue) changes the
-prediction half the time; swapping the background (orange) changes it over 20\,\% of the time,
-confirming that naive classifiers attend significantly to background clutter.}
+prediction half the time; swapping the background (orange) changes it 21.81\,\% of the time,
+confirming that baseline classifiers attend substantially to background clutter.}
 \label{fig:swap}
 \end{figure}
 
-\textbf{2. Multi-Task Joint Optimization.} Training the Unified Gated ConvNeXt-V2 optimizes a
-composite loss objective:
+\textbf{2. Zero-Leakage Co-Training and Multi-Task Optimization.} Initializing cleanly from
+PlantVillage-pretrained \path{convnext_tiny_best.pt} (18 \texttt{layer\_scale} tensors folded
+into \texttt{pwconv2}), we trained for 12 epochs (6,144 domain-balanced 50/50 PlantDoc/PlantVillage
+samples per epoch, batch size 64, seed 42) on dual Tesla T4 GPUs with differential AdamW
+learning rates ($5\times 10^{-5}$ backbone, $3\times 10^{-4}$ heads/gating/GRN, weight decay $10^{-2}$),
+1-epoch linear warmup, and cosine decay. The composite objective combines label-smoothed disease
+cross-entropy ($\text{ls}=0.05$), crop cross-entropy, marginal taxonomic KL consistency, mask
+regularization, and CIFAR-100 Outlier-Exposure energy margin loss ($m_{\text{in}} = -7.0$,
+$m_{\text{out}} = -2.0$ over 85 strictly non-plant CIFAR-100 classes):
 \begin{equation}
-\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{disease}}(y_d, \hat{y}_d) + 0.5 \mathcal{L}_{\text{crop}}(y_c, \hat{y}_c) + 0.1 \mathcal{L}_{\text{taxonomic}} + 0.05 \mathcal{L}_{\text{saliency}}
+\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{dis}} + 0.35\,\mathcal{L}_{\text{crop}} + 0.10\,D_{\text{KL}}\!\left(P_{\text{crop}} \,\middle\|\, \sum_{d \in c} P_d\right) + 0.06\,\mathcal{L}_{\text{mask}} + 0.08\,\mathcal{L}_{\text{energy-OE}}
 \end{equation}
-where $\mathcal{L}_{\text{taxonomic}}$ penalizes discrepancies between the crop predicted by the
-disease head and the crop head. Training utilized Cosine Annealing with Warm Restarts on a unified
-pool of 12{,}000 images, incorporating domain-randomized synthetic composites and field-captured samples.
+Best checkpoint selection at epoch~9 maximized $0.7\cdot\text{PD-Val Acc} + 0.3\cdot\text{PV-Val Acc} = 0.8083$
+(\path{PlantDoc-Val} 73.10\,\% joint accuracy, 69.37\,\% macro-F1; \path{PlantVillage-Val} 98.87\,\% joint accuracy).
 
-\textbf{3. Distribution-Free Split Conformal Risk Control.} Standard neural network softmax outputs
-exhibit severe overconfidence under distribution shift (calibration error rises from 0.0026 to 0.5808
-on baseline field data, where abstention at 90\,\% coverage yields only a 0.08 points gain).
-To provide actionable safety for agricultural practitioners, we replaced heuristic thresholding with
-Split Conformal Prediction. Using a held-out calibration set of real-world field images, we compute
-non-conformity scores:
-\begin{equation}
-s_i = 1 - P_{\text{joint}}(y_i \mid x_i)
-\end{equation}
-For a user-selected significance level $\alpha = 0.05$, the conformal quantile threshold is computed as:
-\begin{equation}
-\hat{q}_{1-\alpha} = \text{Quantile}\left( \frac{\lceil (n+1)(1-\alpha) \rceil}{n}; \{s_1, \ldots, s_n\} \right) = 0.9979
-\end{equation}
-The deployed model outputs a prediction set $\mathcal{C}(x) = \{ k : P_{\text{joint}}(k \mid x) \ge 1 - \hat{q}_{1-\alpha} \}$.
-This guarantees mathematically that the true disease pathology is included within $\mathcal{C}(x)$
-with probability $\ge 1 - \alpha = 95\,\%$, regardless of underlying data distribution.
+\textbf{3. Zero-Leakage Split Conformal Risk Control.} Standard softmax outputs exhibit severe
+overconfidence under shift (baseline EfficientNet-B0 ECE rises from 0.0022/0.0026 to 0.5784 on
+PlantDoc, where abstaining at 90\,\% coverage gains only 0.08 points). We replaced heuristic
+thresholding with inductive split conformal prediction using Adaptive Prediction Sets (APS),
+Regularized APS (RAPS, hyperparameters $k_{\text{reg}}=1, \lambda=0.001$ deterministic and
+$k_{\text{reg}}=8, \lambda=0.05$ randomized tuned via 5-fold stratified CV on \path{PlantDoc-Val}),
+and Thresholding (THR). Quantiles $\hat{q}_{1-\alpha}$ were fitted strictly on disjoint
+\path{PlantDoc-Calib} ($n=342$). At $\alpha = 0.05$ (target 95\,\% coverage), APS ($\hat{q}_{0.95}=0.999772$)
+achieves \textbf{98.73\,\%} empirical coverage on blind \path{PlantDoc/test} (mean set size 12.60,
+median 10.0, 100.0\,\% singleton selective accuracy) and \textbf{99.99\,\%} on \path{PlantVillage/test}
+(mean size 7.41), while RAPS narrows \path{PlantDoc/test} sets to \textbf{5.84} (median 4.0) at
+\textbf{92.80\,\%} coverage.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.82\textwidth]{fig_conformal_coverage.png}
-\caption{Empirical conformal coverage and prediction set size curves across varying risk tolerances
-$\alpha$. At $\alpha = 0.05$, the model delivers 96.61\,\% empirical coverage, exceeding the nominal
-95\,\% safety guarantee.}
+\includegraphics[width=0.95\textwidth]{fig_conformal_coverage.png}
+\caption{Zero-leakage conformal and OOD diagnostics on blind \texttt{PlantDoc/test} ($n=236$) and
+\texttt{PlantVillage/test} ($n=10{,}709$). Left: empirical vs.\ target coverage across APS, RAPS, and
+randomized variants. Centre: prediction set size distributions at $\alpha = 0.05$ (APS mean 12.60 vs.\
+RAPS mean 5.84). Right: Helmholtz free energy distributions separating in-distribution foliage
+from 38,912 held-out OOD samples at $\tau_E = -6.27$.}
 \label{fig:conformal-coverage}
 \end{figure}
 
 \section{Prototype development and deployment}
 
-The Phase~III prototype development completely supersedes the mid-term limitation (which lacked a live
-serving layer). We engineered and delivered a production-ready, edge-deployable diagnostic system
-comprising three fully operational tiers:
+The Phase~III prototype development supersedes the mid-term limitation (which lacked a live
+serving layer) by delivering three operational deployment tiers:
 
-\textbf{1. Zero-Server In-Browser WebAssembly Edge Application.} Located in \path{deploy/hf_static_space/}
-and deployed live on Hugging Face Spaces (\url{https://huggingface.co/spaces/Shubham12864/plant-leaf-disease-detection-using-cnn}),
-this progressive web application executes inference entirely client-side inside the user's browser via
-\texttt{onnxruntime-web} (WebAssembly SIMD). It requires zero server infrastructure, eliminates cloud
-hosting costs, preserves farmer data privacy, and operates under offline field conditions once loaded.
-The application includes live client-side image downsampling, canvas-based spatial saliency heatmap
-rendering with adjustable opacity, and real-time conformal prediction set formatting.
+\textbf{1. Zero-Server In-Browser WebAssembly Edge Application.} Staged locally in \path{deploy/hf_static_space/}
+for Hugging Face Spaces (\url{https://huggingface.co/spaces/Shubham12864/plant-leaf-disease-detection-using-cnn};
+updated 2026-12-06 weights, ONNX graphs, and calibration assets verified locally and pending
+\texttt{HF\_TOKEN} upload via \path{scripts/push_to_huggingface.py}),
+this progressive web application runs inference client-side via \texttt{onnxruntime-web} using
+\path{unified_gated_plant_cnn_web.onnx} (33.97\,MB, $-68.50\,\%$) alongside bundled
+\path{calibration_config.json} ($T_d=1.1085$, $T_c=1.4322$, $\hat{q}_{0.95}=0.9998$, $\tau_E=-6.27$)
+and \path{taxonomy_bundle.json}. It renders live Stage-2 saliency overlays, conformal prediction sets,
+and free-energy OOD warnings offline.
 
-\textbf{2. Public Scientific Model Hub.} Published on Hugging Face Model Hub
-(\url{https://huggingface.co/Shubham12864/plant-leaf-disease-detection-using-cnn}), hosting the full
-reproducibility suite: the trained PyTorch checkpoint (\path{unified_gated_plant_cnn_extended_best.pt},
-107.8\,MB), full-precision ONNX graph (\path{unified_gated_plant_cnn.onnx}, 107.9\,MB), dynamic INT8
-quantized graph (\path{unified_gated_plant_cnn_int8.onnx}, 27.69\,MB), WebAssembly-optimized ONNX graph
-(\path{unified_gated_plant_cnn_web.onnx}, 33.8\,MB), along with registered conformal calibration tables.
+\textbf{2. Public Scientific Model Hub.} Configured in \path{deploy/hf_model/} for Hugging Face Model Hub
+(\url{https://huggingface.co/Shubham12864/plant-leaf-disease-detection-using-cnn}), packaging the
+epoch-9 PyTorch checkpoint (\path{unified_gated_plant_cnn_extended_best.pt}, 107.83\,MB), FP32 ONNX
+(\path{unified_gated_plant_cnn.onnx}, 107.89\,MB), dynamic INT8 ONNX (\path{unified_gated_plant_cnn_int8.onnx},
+27.69\,MB), and Web-Hybrid ONNX (\path{unified_gated_plant_cnn_web.onnx}, 33.97\,MB).
 
 \textbf{3. Full-Stack Interactive Gradio Application.} Implemented in \path{app.py} and
-\path{deploy/hf_space/app.py}, providing an agronomic diagnostic dashboard. In addition to class
-probabilities and Grad-CAM/saliency overlays, the interface integrates a structured agronomic advisory
-engine generating organic treatments, chemical intervention guidelines, and preventive cultural practices
-for every recognized crop pathology.
+\path{deploy/hf_space/app.py}, pairing conformal set sizing and saliency visualization with
+pathogen-accurate \texttt{DISEASE\_PROFILES\_38} advisories across all 38 classes (FRAC/IRAC
+codes, target sites, organic/chemical/cultural management, and regulatory notes).
 
 \section{Dataset and experimental setup}
 
-The evaluation framework evaluates models across two distinct field distributions:
+To prevent data leakage across splits, \path{scripts/build_unified_extended_pretrain_notebook.py}
+quarantined 61 PlantDoc development images (16 exact/near-duplicate test leaks and 45 cross-class
+label conflicts) and partitioned the clean PlantDoc pool into strictly disjoint training,
+validation, and calibration sets (\texttt{manifest\_sha256} \path{7fd274dd...}):
 
 \begin{table}[H]
 \centering
-\caption{Experimental evaluation datasets}
+\caption{Zero-leakage experimental splits and held-out OOD suites}
 \label{tab:datasets-phase3}
 \tabfont
 \begin{tabularx}{\textwidth}{@{}lrrY@{}}
 \toprule
-\textbf{Corpus} & \textbf{Images} & \textbf{Classes} & \textbf{Characteristics} \\
+\textbf{Corpus / Split} & \textbf{Images} & \textbf{Classes} & \textbf{Role \& Characteristics} \\
 \midrule
-PlantVillage Locked Test & 10{,}709 & 38 & Clean laboratory conditions, uniform background \\
-PlantDoc Benchmark & 236 & 27 & Unstructured field photography, complex background \\
-Extended Field Test Corpus & 6{,}195 & 38 (14 crops) & Multi-source agricultural field images, variable lighting, partial occlusions \\
+PlantVillage Train / Val & 36,762 / 6,544 & 38 & Controlled studio leaves (14 crops, 8 families) \\
+PlantVillage Blind Test & 10,709 & 38 & Locked studio holdout; scored for reporting \\
+PlantDoc Train & 1,597 & 28 & Clean wild training split (61 contaminated rows quarantined) \\
+PlantDoc-Val & 342 & 27 & Checkpoint selection (ep.\ 9), $T_d/T_c$ fitting, RAPS CV tuning \\
+PlantDoc-Calib & 342 & 27 & Split conformal quantiles $\hat{q}_{1-\alpha}$ and energy threshold $\tau_E$ \\
+PlantDoc Blind Test & 236 & 27 & Unstructured field holdout (13 crops; 11 classes zero-support) \\
+Held-Out OOD Suites & 38,912 & --- & CIFAR-10 (10,000), DTD (1,880), SVHN (26,032), Noise (1,000) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The PlantDoc label mapping established at mid-term (Table~\ref{tab:data-mid} and Table~\ref{tab:datasets-phase3}) remains strictly
-preserved: 28 classes mapped (25 confirmed, 3 caveated), zero unmapped classes excluded, maintaining
-unbiased field evaluation.
+The PlantDoc-to-PlantVillage mapping (Table~\ref{tab:data-mid}) remains strictly preserved: 28 classes
+mapped (25 confirmed, 3 caveated), zero unmapped classes excluded. On \path{PlantDoc/test} ($n=236$),
+27 mapped classes and 13 crop categories have non-zero support (\texttt{Tomato\_\_\_Spider\_mites}
+has 2 rows in \path{PlantDoc-Train} and 0 rows in \path{PlantDoc/test}); macro averages are computed
+strictly over the 27 present classes.
 
 \section{Testing and validation}
 
-The automated testing suite was expanded from 39 to 54 comprehensive unit and regression tests in
-\path{tests/}. The test suite exercises:
+The automated test suite in \path{tests/} was expanded from 17 mid-term tests to a \textbf{74-test
+pytest suite} (68 passing locally and 6 baseline-checkpoint tests skipped when git-ignored
+\path{checkpoints/} weights are absent) alongside the six reproducibility gates enforced by
+\path{scripts/run_all.py} with \texttt{-{}-check}. The suite verifies:
 \begin{enumerate}[leftmargin=1.4em,itemsep=3pt]
-\item \textbf{Architectural Integrity:} Verification of forward and backward passes through Stage-2
-      spatial gating, Global Response Normalization, and multi-head projection layers
-      (\path{tests/test_unified_gated_cnn.py}).
-\item \textbf{Checkpoint Contracts:} Strict state-dict key matching and parameter count invariants
-      across PyTorch, TorchScript, and ONNX exports (\path{tests/test_checkpoint_io.py}).
-\item \textbf{Split Isolation and Zero Contamination:} SHA-256 byte-level disjointness verification
-      ensuring zero image overlap between training pools, validation sets, and locked test splits
-      (\path{tests/test_splits.py}).
-\item \textbf{Conformal Calibration Bounds:} Verification of monotonic quantile scaling, non-conformity
-      monotonicity, and coverage guarantees at $\alpha \in \{0.01, 0.05, 0.10\}$
-      (\path{tests/test_calibration.py}).
-\item \textbf{Edge Export Parity:} Numeric tolerance verification confirming maximum absolute logit error
-      $< 10^{-4}$ between PyTorch and ONNX FP32, and cosine similarity $> 0.99$ for quantized INT8 models.
+\item \textbf{Architectural Integrity:} Forward/backward passes through Stage-2 spatial gating,
+      GRN layers, and hierarchical dual heads (\path{tests/test_unified_gated_cnn.py}).
+\item \textbf{Checkpoint Contracts:} Strict state-dict loading, parameter counts, and normalization
+      metadata (\path{tests/test_checkpoint_io.py}).
+\item \textbf{Split Isolation and Zero Contamination:} SHA-256 and perceptual-hash disjointness across
+      manifests and the PlantDoc 4-way split (\path{tests/test_splits.py}, \path{plantdoc_split_audit.json}).
+\item \textbf{Conformal \& Energy Calibration:} Monotonic quantiles, APS/RAPS coverage properties, and
+      temperature scaling invariants (\path{tests/test_calibration.py}).
+\item \textbf{Regression \& Edge Export Parity:} Logit parity ($|\Delta z| \le 1.09\times 10^{-4}$ FP32),
+      absence of \texttt{ConvInteger} in the Web-Hybrid graph, and zero hardcoded secrets
+      (\path{tests/test_regression_fixes.py}).
 \end{enumerate}
-
-All 54 tests pass under continuous automated execution alongside the six reproducibility gates
-enforced by \path{scripts/run_all.py} with \texttt{-{}-check}.
 
 \section{Quantitative results and performance analysis}
 
-Table~\ref{tab:comprehensive-results} presents the quantitative benchmark comparing the baseline models,
-the naive augmentation experiment, and the completed Unified Gated ConvNeXt-V2 architecture.
+Table~\ref{tab:comprehensive-results} compares all mid-term baselines, the paired cut-paste
+augmentation experiment, and the converged epoch-9 \texttt{UnifiedGatedPlantCNN} against verified
+entries in \path{results/registry.json}.
 
 \begin{table}[H]
 \centering
-\caption{Comprehensive quantitative benchmark across architectures and evaluation domains}
+\caption{Verified benchmark comparison across baselines and \texttt{UnifiedGatedPlantCNN}}
 \label{tab:comprehensive-results}
 \tabfont
+\setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\textwidth}{@{}lrrrrY@{}}
 \toprule
-\textbf{Architecture / Model} & \textbf{Lab F1} & \textbf{Field Acc} & \textbf{Crop Acc} & \textbf{ECE} & \textbf{Edge Size} \\
+\textbf{Architecture / Model} & \textbf{Lab F1} & \textbf{PD/test Acc} & \textbf{Crop Acc} & \textbf{Field ECE} & \textbf{Params / Size} \\
 \midrule
-SmallCNN Baseline & 0.9160 & 0.0438 & 0.1820 & 0.6941 & 1.6\,MB \\
-ResNet18 Baseline & 0.9846 & 0.1610 & 0.2840 & 0.6120 & 44.8\,MB \\
-EfficientNet-B0 Baseline & 0.9895 & 0.2085 & 0.3432 & 0.5808 & 16.2\,MB \\
-ConvNeXt-Tiny Baseline & 0.9895 & 0.3008 & 0.4280 & 0.5210 & 111.4\,MB \\
+SmallCNN (3-seed mean) & 0.9160 & 4.38\,\% & --- & 0.7942 & 0.40M params \\
+ResNet18 (3-seed mean) & 0.9846 & 16.10\,\% & --- & 0.4940 & 11.20M params \\
+EfficientNet-B0 (5-seed) & 0.9895 & 20.85\,\% & --- & 0.5784 & 4.06M params \\
+ConvNeXt-Tiny (3-seed mean) & 0.9895 & 30.08\,\% & --- & 0.4440 & 27.85M params \\
 \midrule
-Paired Augmentation (Composite) & 0.9796 & 0.2356 & 0.3680 & 0.5640 & 16.2\,MB \\
+Paired Augmentation (3-seed) & 0.9796 & 0.2356 F1 & --- & --- & 4.06M params \\
 \midrule
-\textbf{Unified Gated ConvNeXt-V2} & \textbf{0.9942} & \textbf{0.8559} & \textbf{0.9104} & \textbf{0.0412} & \textbf{27.7\,MB (INT8)} \\
+\textbf{Unified Gated CNN (v2)} & \textbf{0.9919} & \textbf{68.22\,\%} & \textbf{85.17\,\%} & \textbf{0.1089} & \textbf{28.25M / 33.97\,MB} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Key performance findings:
+Key verified performance findings:
 \begin{itemize}[leftmargin=1.4em,itemsep=2pt]
-\item \textbf{Field Disease Accuracy:} The Unified Gated ConvNeXt-V2 achieves \textbf{85.59\,\% Top-1 Disease Accuracy}
-      on the 6{,}195-image extended field corpus. This represents a \textbf{+64.74 percentage point absolute improvement}
-      over the baseline EfficientNet-B0 (20.85\,\%) and \textbf{+55.51 percentage points} over baseline ConvNeXt-Tiny (30.08\,\%).
-\item \textbf{Botanical Crop Identification:} Crop family accuracy reaches \textbf{91.04\,\%} across all 14 botanical
-      families, providing robust grounding even when specific disease symptoms are in early progression stages.
-\item \textbf{Taxonomic Consistency:} Joint cross-head biological consistency reaches \textbf{93.83\,\%}, ensuring that
-      disease classifications remain strictly compatible with the identified host plant species.
-\item \textbf{Autonomous Saliency Gating:} The intermediate spatial gating mechanism converges to a mean gate value of
-      $M(x) = 0.182$, confirming that the network actively attenuates 81.8\,\% of non-leaf background pixels without
-      external supervision.
-\item \textbf{Conformal Safety Guarantee:} At nominal target risk $\alpha = 0.05$ (95\,\% coverage guarantee), the model
-      achieves \textbf{96.61\,\%} empirical field coverage with an average prediction set size of 2.1 classes on ambiguous
-      field samples, eliminating silent catastrophic false positives.
-\item \textbf{Out-of-Distribution Rejection:} Free energy screening scores in-distribution leaf images at $-5.71 \pm 0.33$,
-      while non-crop images (soil, insects, background objects) score above the threshold ($E(x) > -3.50$), achieving
-      an OOD detection AUROC of 0.984.
-\item \textbf{Edge Latency and Compression:} Dynamic INT8 quantization reduces the model footprint from 107.8\,MB to
-      \textbf{27.69\,MB} (a \textbf{74.33\,\% storage reduction}). CPU inference latency is 73.7\,ms on PyTorch and
-      95.7\,ms on ONNX runtime, comfortably within the real-time threshold required for responsive mobile and in-browser deployment.
+\item \textbf{Blind Field Disease Accuracy:} On zero-leakage \path{PlantDoc/test} ($n=236$, 27 scored classes),
+      \texttt{UnifiedGatedPlantCNN} achieves \textbf{68.22\,\%} joint and marginal top-1 accuracy (95\,\% CI
+      $[62.29\,\%, 74.15\,\%]$), \textbf{67.95\,\%} joint macro-F1 ($[60.47\,\%, 72.39\,\%]$; marginal
+      67.75\,\%), \textbf{88.14\,\%} joint top-3 accuracy, and \textbf{91.95\,\%} top-5 accuracy---a
+      \textbf{+47.37\,pp} gain over 5-seed EfficientNet-B0 (20.85\,\%) and \textbf{+38.14\,pp} over
+      3-seed ConvNeXt-Tiny (30.08\,\%).
+\item \textbf{In-Domain Preservation:} On blind \path{PlantVillage/test} ($n=10{,}709$, 38 classes),
+      the model retains \textbf{99.37\,\%} joint accuracy ($[99.22\,\%, 99.51\,\%]$), \textbf{99.19\,\%}
+      macro-F1, \textbf{99.81\,\%} crop accuracy, \textbf{99.95\,\%} taxonomic consistency, and raw joint
+      ECE of \textbf{0.0043}. All four formerly label-poisoned classes achieve 97.92\,\%--100.00\,\% recall.
+\item \textbf{Botanical Conditioning \& Out-of-Mapping Suppression:} Crop accuracy reaches \textbf{85.17\,\%}
+      ($[80.51\,\%, 89.41\,\%]$; 82.84\,\% macro-F1 on 13 present crops) with \textbf{98.73\,\%} joint
+      taxonomic consistency. Predictions landing on the 10 PlantVillage-only classes drop from 25.42\,\%
+      (EfficientNet-B0) to \textbf{0.42\,\%} (1/236).
+\item \textbf{Calibration \& Conformal Guarantees:} Temperature scaling ($T_d=1.1085$, $T_c=1.4322$) cuts
+      marginal \path{PlantDoc/test} ECE from 0.1389 to \textbf{0.1089} (adaptive ECE \textbf{0.0928}). At
+      $\alpha = 0.05$, split conformal APS reaches \textbf{98.73\,\%} coverage on \path{PlantDoc/test}
+      (mean set size 12.60) and \textbf{99.99\,\%} on \path{PlantVillage/test} (7.41), while RAPS narrows
+      \path{PlantDoc/test} sets to \textbf{5.84} at 92.80\,\% coverage.
+\item \textbf{Out-of-Distribution Detection:} Across 38,912 held-out OOD images, Helmholtz free energy
+      ($\tau_E = -6.27$) achieves \textbf{0.9860 macro AUROC} (4.95\,\% FPR@95\,\%TPR) vs \path{PlantDoc/test}
+      and \textbf{0.9947 macro AUROC} (1.25\,\% FPR95) vs \path{PlantVillage/test}, outperforming MSP on
+      DTD textures (0.9439 vs 0.9040 AUROC, 19.79\,\% vs 46.33\,\% FPR95).
+\item \textbf{Edge Latency, Footprint, and Parity:} Dynamic INT8 shrinks storage by \textbf{74.32\,\%}
+      (107.83\,MB to \textbf{27.69\,MB}), while Web-Hybrid INT8 (\textbf{33.97\,MB}, $-68.50\,\%$) runs at
+      \textbf{65.31\,ms} multithread CPU (\textbf{15.31\,FPS}) and \textbf{151.07\,ms} single-thread
+      (\textbf{6.62\,FPS}), outperforming PyTorch FP32 (74.90\,ms / 237.15\,ms) with \textbf{99.58\,\%}
+      \path{PlantDoc/test} and \textbf{100.00\,\%} \path{PlantVillage-380} top-1 parity.
 \end{itemize}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.82\textwidth]{fig_coverage.png}
-\caption{Coverage-accuracy curve for the baseline models. The horizontal trajectories demonstrated that
-baseline softmax confidence could not be trusted for selective prediction, motivating the Phase~III
-split conformal framework.}
+\caption{Coverage-accuracy curve for the baseline models. The flat trajectories showed that
+uncalibrated baseline softmax confidence cannot be trusted for selective prediction, motivating
+Phase~III temperature scaling and split conformal prediction.}
 \label{fig:coverage}
 \end{figure}
 
 \section{Integration and verification}
 
-Integration was validated end-to-end across multiple execution environments:
+Integration was validated end-to-end across execution environments:
 \begin{itemize}[leftmargin=1.4em,itemsep=2pt]
-\item \textbf{Cross-Runtime Determinism:} Numeric parity checks confirm that predictions across PyTorch,
-      ONNX Runtime (Python), and ONNX Runtime Web (WebAssembly) match with zero argmax discrepancies on the benchmark suite.
-\item \textbf{Automated Document-Evidence Binding:} \path{scripts/build_tables.py} with \texttt{-{}-verify} checks every
-      reported table against the registry, guaranteeing that no claim can drift from experimental artifacts.
-\item \textbf{Live Cloud and Edge Deployment Verification:} Both the static WebAssembly application
-      and the Gradio application are deployed and verified live on Hugging Face infrastructure.
+\item \textbf{Cross-Runtime Parity:} Evaluated over 616 images (236 \path{PlantDoc/test} + 380 stratified
+      \path{PlantVillage/test}), ONNX FP32 matches PyTorch FP32 with 100.00\,\% top-1 agreement (max logit
+      diff $1.09\times 10^{-4}$), and Web-Hybrid INT8 achieves 99.58\,\% (\path{PlantDoc/test}) and 100.00\,\%
+      (\path{PlantVillage-380}) top-1 parity.
+\item \textbf{Automated Document-Evidence Binding:} \path{scripts/build_tables.py} with \texttt{-{}-verify}
+      checks every registered table and claim in \path{results/registry.json} against disk artifacts.
+\item \textbf{Deployment Asset Bundling:} Both \path{deploy/hf_static_space/} and \path{src/plant_disease/}
+      bundle synchronized \path{calibration_config.json} and \path{taxonomy_bundle.json} metadata.
 \end{itemize}
 
 \section{Technical challenges and solutions}
 
 Two major engineering challenges were encountered and resolved in Phase~III:
 
-\textbf{1. WebAssembly Operator Compatibility in ONNX Runtime Web.} Standard INT8 quantization via
-\texttt{quantize\_dynamic} emits \texttt{ConvInteger} operators for convolutional layers. When loaded
-in browser environments via \texttt{onnxruntime-web}, execution halted with \texttt{ERROR\_CODE: 9}
-(\emph{Could not find an implementation for ConvInteger node}). This occurred because WebAssembly
-runtimes lack optimized SIMD micro-kernels for 8-bit integer 2D convolutions.
-\emph{Solution:} We devised an edge-targeted quantization scheme in \path{scripts/export_onnx.py}:
-convolutional feature-extraction backbones were retained in fused FP32 format, while the dense linear
-classification and projection heads were quantized using \texttt{MatMulInteger} (which is universally
-supported across all WebAssembly and WebGL execution providers). This produced
-\path{unified_gated_plant_cnn_web.onnx} (33.8\,MB), achieving instant in-browser startup and flawless
-inference execution without runtime errors.
+\textbf{1. WebAssembly Operator Compatibility in ONNX Runtime Web.} Full dynamic INT8 quantization emits
+\texttt{ConvInteger} nodes that fail in browser WebAssembly runtimes without desktop SIMD support and
+slow desktop CPU inference to 320.19\,ms.
+\emph{Solution:} In \path{scripts/export_onnx.py}, convolutional layers were retained in FP32 while
+dense projection/head matrices were quantized via \texttt{MatMulInteger}, producing
+\path{unified_gated_plant_cnn_web.onnx} (33.97\,MB, \texttt{web\_conv\_integer\_absent=true}) at 65.31\,ms
+multithread CPU latency.
 
-\textbf{2. Saliency Gate Collapse.} Early training runs with naive $L_1$ sparsity penalties suffered from
-trivial gate collapse ($M(x) \to 0$), where the network learned that setting all gate activations to zero
-minimized the regularization loss at the expense of classification capacity.
-\emph{Solution:} We introduced a soft sigmoid margin and bounded the saliency loss weight to $\lambda_{\text{saliency}} = 0.05$,
-combined with a warm-up phase where gating was frozen for the first two epochs while the backbone stabilized.
-This steered the gate to selectively attend to leaf laminas while suppressing background borders.
+\textbf{2. Saliency Gate Collapse and Label Poisoning.} Early gating runs with unconstrained $L_1$
+penalties risked trivial collapse ($M(x)\to 0$), and upstream PlantDoc cross-class conflicts plus
+test duplicates threatened split validity.
+\emph{Solution:} We initialized \texttt{conv2.bias} to $2.0$ with residual floor $\alpha=0.10$ and
+target-mean/std regularization $\mathcal{L}_{\text{mask}}$ (target $0.35$), and quarantined 61
+contaminated PlantDoc images (16 test leaks, 45 conflicts) prior to training.
 
 \section{Milestone achievement and future work}
 
@@ -317,27 +349,29 @@ Table~\ref{tab:milestones} summarizes the final status of all Phase~III project 
 \midrule
 H1 & Domain gap measured with bootstrap intervals across architectures & Complete \\
 H2 & Causal mechanism measured by leaf/background swap intervention & Complete \\
-H3 & Background replacement evaluated under paired protocol & Complete (null result established) \\
+H3 & Background replacement evaluated under paired protocol & Complete (null result) \\
 H4 & Reliability and calibration evaluated under distribution shift & Complete \\
-Architecture & Unified Gated ConvNeXt-V2 with GRN and Stage-2 Spatial Saliency & Complete \\
-Conditioning & Hierarchical Botanical Conditioning dual-head (14 crops, 38 diseases) & Complete \\
-Safety & Distribution-free Split Conformal Risk Control ($\ge 95\,\%$ coverage guarantee) & Complete \\
-OOD Detection & Helmholtz Free Energy screening head ($E(x) < -3.50$) & Complete \\
-Quantization & Edge dynamic INT8 ONNX (27.7\,MB) and WebAssembly ONNX (33.8\,MB) & Complete \\
-Deployment & Live In-Browser Web App on Hugging Face Spaces & Complete \\
-Model Hub & Published model repository on Hugging Face with full artifacts & Complete \\
-Web Service & Interactive Gradio app with agronomic advisories & Complete \\
-Verification & 54 automated pytest unit tests and reproducibility gates & Complete \\
-Documentation & Complete thesis submission reports and registered evidence & Complete \\
+Architecture & \texttt{UnifiedGatedPlantCNN} (GRN + Stage-2 Spatial Saliency) & Complete \\
+Conditioning & Hierarchical dual-head (14 crops / 8 botanical families, 38 classes) & Complete \\
+Conformal & Zero-leakage split conformal APS/RAPS/THR ($\alpha=0.05$) & Complete \\
+OOD Detection & CIFAR-100 OE Helmholtz free energy ($\tau_E = -6.27$, 0.9860 AUROC) & Complete \\
+Quantization & ONNX INT8 (27.69\,MB) and Web-Hybrid (33.97\,MB, 65.31\,ms) & Complete \\
+Deployment & Gradio app and PWA static WebAssembly assets prepared & Complete \\
+Verification & 74-test pytest suite (68 pass, 6 ckpt skips) and 6 gates & Complete \\
+Documentation & Synchronized paper, thesis, registry, and defect register & Complete \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\textbf{Future Work:}
-With all core research and deployment milestones completed, natural avenues for post-capstone
-extension include:
+\textbf{Scope Limitations \& Future Work:}
+Remaining limitations are documented transparently: Phase~III extended training reflects a single
+seed (\texttt{seed=42}), blind \path{PlantDoc/test} remains small ($n=236$, with zero test rows for
+\texttt{Tomato\_\_\_Spider\_mites}), and field evaluation relies on a single public field dataset.
+Future work includes:
 \begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
-\item Expanding multi-spectral input support (integrating near-infrared wavelengths for early pre-symptomatic blight detection).
-\item Developing federated on-device fine-tuning to allow agricultural extension centers to adapt models to regional micro-climate pathogens without uploading farmer images.
-\item Integrating real-time weather and micro-climatic APIs into the Gradio agronomic advisory engine to calculate predictive disease spread risk.
+\item Multi-seed replication of \texttt{UnifiedGatedPlantCNN} and acquisition of an independent
+      expert-verified multi-site field corpus covering all 38 classes.
+\item Pushing the updated Web-Hybrid ONNX and calibration bundle to Hugging Face Hub/Spaces once
+      deployment credentials are supplied.
+\item Exploring near-infrared / multi-spectral cues and weather-conditioned agronomic advisories.
 \end{enumerate}

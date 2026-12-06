@@ -1,8 +1,17 @@
-# Pinned versions the local checks in scripts/run_all.py were verified against.
+# Pinned versions the local checks in scripts/run_all.py were originally verified against.
 # torch/torchvision are the CPU builds because no local training or GPU inference is
 # permitted in this project; all model training runs on Kaggle 2x T4.
 # Kaggle's own environment is recorded per run in results/registry.json (torch_version,
 # torchvision_version are stored in every checkpoint's resume_config).
+#
+# Local .venv (Python 3.11) verification snapshot (2026-11-28):
+#   Core runtime: torch==2.15.0+cpu, torchvision==0.29.2+cpu, numpy==2.4.6,
+#                 pandas==3.1.1, matplotlib==3.11.2, scikit-learn==1.9.1,
+#                 pillow==12.3.0, tqdm==4.70.1, pytest==9.2.0
+#   Optional extras (see pyproject.toml [project.optional-dependencies]):
+#     dev:    pypdf==7.2.0, ruff==0.17.6, pytest==9.2.0
+#     export: onnx==1.23.2, onnxruntime==1.31.1
+#     app:    gradio==6.31.0, huggingface-hub==2.4.0
 torch==2.9.1+cpu
 torchvision==0.24.1+cpu
 numpy==2.4.6

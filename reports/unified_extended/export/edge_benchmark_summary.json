@@ -1,10 +1,26 @@
 {
-  "pytorch_size_mb": 107.8417158126831,
+  "pytorch_size_mb": 107.83494091033936,
   "onnx_fp32_size_mb": 107.88750553131104,
   "onnx_int8_size_mb": 27.68812370300293,
-  "onnx_int8_size_reduction_pct": 74.32521961065963,
-  "pytorch_latency_ms": 73.6798383000314,
-  "onnx_fp32_latency_ms": 95.68897847993867,
-  "onnx_int8_latency_ms": 293.6606845400638,
-  "speedup_factor": 0.2509012686374071
+  "onnx_web_size_mb": 33.967745780944824,
+  "onnx_int8_size_reduction_pct": 74.32360655158652,
+  "onnx_web_size_reduction_pct": 68.5002416710297,
+  "multithread_mean_latency_ms": {
+    "pytorch_fp32": 74.90317730002516,
+    "onnx_fp32": 81.67666891500403,
+    "onnx_int8": 320.1914267299867,
+    "onnx_web_hybrid": 65.31214220499578
+  },
+  "single_thread_mean_latency_ms": {
+    "pytorch_fp32": 237.1467491050157,
+    "onnx_fp32": 213.50994215499892,
+    "onnx_int8": 335.00453020498753,
+    "onnx_web_hybrid": 151.0715214050083
+  },
+  "pytorch_latency_ms": 74.90317730002516,
+  "onnx_fp32_latency_ms": 81.67666891500403,
+  "onnx_int8_latency_ms": 320.1914267299867,
+  "onnx_web_latency_ms": 65.31214220499578,
+  "speedup_factor_int8_vs_pytorch": 0.2339324886521401,
+  "speedup_factor_web_vs_pytorch": 1.1468491886994905
 }

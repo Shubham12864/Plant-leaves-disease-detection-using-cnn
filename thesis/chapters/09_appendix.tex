@@ -40,9 +40,14 @@ python scripts/swap_localisation_test.py \
     --checkpoint checkpoints/efficientnet_b0/efficientnet_b0_best.pt \
     --limit 300 --out reports/mechanism/swap_test_b0
 
-# regenerate tables and check every quoted number
-python scripts/build_tables.py
+# verify registry consistency and run the 74-test suite (68 pass, 6 ckpt skips)
 python scripts/build_tables.py --verify
+python scripts/run_all.py --check
+
+# Phase III statistical breakdown, conformal/OOD benchmark, and ONNX export
+python scripts/statistical_pathology_breakdown.py
+python scripts/calibrate_conformal_unified.py
+python scripts/export_onnx.py
 
 # build this document
 python scripts/build_thesis.py
@@ -74,6 +79,9 @@ Domain gap & reports/field\_gap/FIELD\_GAP\_RESULTS.md \\
 Mechanism & reports/mechanism/MECHANISM\_RESULTS.md, swap\_test\_b0/ \\
 Augmentation null & reports/mechanism/S19\_BACKGROUND\_AUGMENTATION\_RESULTS.md \\
 Calibration and abstention & reports/field\_gap/USEFULNESS\_RESULTS.md \\
+Phase III blind test breakdown & reports/unified\_extended/statistical\_benchmark\_summary.json \\
+Phase III conformal \& OOD & reports/unified\_extended/conformal\_calibration\_results.json, ood\_benchmark\_results.json \\
+Phase III ONNX benchmark & reports/unified\_extended/onnx\_benchmark\_results.json \\
 Registry of all claims & results/registry.json \\
 \bottomrule
 \end{tabularx}
@@ -83,4 +91,5 @@ Registry of all claims & results/registry.json \\
 
 The repository is under Git. Each experiment is committed with the command that
 produced it and the artifact directory it wrote. Checkpoints are not committed;
-their SHA-256 hashes are, in `reports/s19/checkpoint\_hashes.json`.
+their SHA-256 hashes are recorded in \texttt{reports/s19/checkpoint\_hashes.json} and
+\texttt{results/registry.json}.

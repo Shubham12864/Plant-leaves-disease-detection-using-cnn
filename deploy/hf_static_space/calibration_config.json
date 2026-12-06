@@ -1,0 +1,25 @@
+{
+  "temperature": 1.1085022928057986,
+  "crop_temperature": 1.432203040071821,
+  "q_hat": 0.9997717598650574,
+  "energy_threshold": -6.269865916713212,
+  "conformal_method": "aps",
+  "alpha": 0.05,
+  "temperature_fit_split": "PlantDoc-Val (342)",
+  "conformal_calib_split": "PlantDoc-Calib (342)",
+  "manifest_sha256": "7fd274dd40b5e04ba1bc4505338d9e6d7848226b458bfddd242c964e74b21a5c",
+  "aps_q_hat_by_alpha": {
+    "0.05": 0.9997717598650574,
+    "0.10": 0.9996872951357051,
+    "0.20": 0.9976142677555008
+  },
+  "raps": {
+    "k_reg": 1,
+    "lambda": 0.001,
+    "q_hat_by_alpha": {
+      "0.05": 1.0006783236277146,
+      "0.10": 0.999767891779978,
+      "0.20": 0.9980287792444849
+    }
+  }
+}

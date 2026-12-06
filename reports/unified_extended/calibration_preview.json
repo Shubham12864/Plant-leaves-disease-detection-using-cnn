@@ -1,0 +1,132 @@
+{
+  "temperature": 1.1085022928057986,
+  "crop_temperature": 1.432203040071821,
+  "q_hat": 0.9997718334197998,
+  "energy_threshold": -6.269865989685059,
+  "conformal_method": "aps",
+  "oe_train_source": "cifar100_85_non_plant",
+  "ood_suite_names": [
+    "cifar10_test",
+    "dtd_test",
+    "svhn_test",
+    "synthetic_noise"
+  ],
+  "pd_test_aps_coverage": 0.9872881355932204,
+  "pd_test_aps_mean_size": 12.601694915254237,
+  "ood_suites_vs_pd_test": {
+    "cifar10_test": {
+      "auroc": 1.0,
+      "aupr_ood": 1.0,
+      "fpr95": 0.0,
+      "id_energy_mean": -7.274726390838623,
+      "id_energy_std": 0.6221649050712585,
+      "ood_energy_mean": -1.6646394729614258,
+      "ood_energy_std": 0.07664237916469574,
+      "id_tpr_at_tau_e": 0.940677966101695,
+      "ood_fpr_at_tau_e": 0.0,
+      "n_id": 236,
+      "n_ood": 10000
+    },
+    "dtd_test": {
+      "auroc": 0.9439167868734223,
+      "aupr_ood": 0.9916365190450895,
+      "fpr95": 0.19787234042553192,
+      "id_energy_mean": -7.274726390838623,
+      "id_energy_std": 0.6221649050712585,
+      "ood_energy_mean": -5.8443827629089355,
+      "ood_energy_std": 0.6189042329788208,
+      "id_tpr_at_tau_e": 0.940677966101695,
+      "ood_fpr_at_tau_e": 0.1946808510638298,
+      "n_id": 236,
+      "n_ood": 1880
+    },
+    "svhn_test": {
+      "auroc": 1.0,
+      "aupr_ood": 1.0,
+      "fpr95": 0.0,
+      "id_energy_mean": -7.274726390838623,
+      "id_energy_std": 0.6221649050712585,
+      "ood_energy_mean": -1.8562493324279785,
+      "ood_energy_std": 0.06678988039493561,
+      "id_tpr_at_tau_e": 0.940677966101695,
+      "ood_fpr_at_tau_e": 0.0,
+      "n_id": 236,
+      "n_ood": 26032
+    },
+    "synthetic_noise": {
+      "auroc": 1.0,
+      "aupr_ood": 1.0,
+      "fpr95": 0.0,
+      "id_energy_mean": -7.274726390838623,
+      "id_energy_std": 0.6221649050712585,
+      "ood_energy_mean": -5.097801685333252,
+      "ood_energy_std": 0.02053813263773918,
+      "id_tpr_at_tau_e": 0.940677966101695,
+      "ood_fpr_at_tau_e": 0.0,
+      "n_id": 236,
+      "n_ood": 1000
+    }
+  },
+  "ood_suites_vs_pv_test": {
+    "cifar10_test": {
+      "auroc": 1.0,
+      "aupr_ood": 1.0,
+      "fpr95": 0.0,
+      "id_energy_mean": -7.479032039642334,
+      "id_energy_std": 0.36684995889663696,
+      "ood_energy_mean": -1.6646394729614258,
+      "ood_energy_std": 0.07664237916469574,
+      "id_tpr_at_tau_e": 0.9983191707909235,
+      "ood_fpr_at_tau_e": 0.0,
+      "n_id": 10709,
+      "n_ood": 10000
+    },
+    "dtd_test": {
+      "auroc": 0.9788214029559547,
+      "aupr_ood": 0.9600195797503641,
+      "fpr95": 0.05,
+      "id_energy_mean": -7.479032039642334,
+      "id_energy_std": 0.36684995889663696,
+      "ood_energy_mean": -5.8443827629089355,
+      "ood_energy_std": 0.6189042329788208,
+      "id_tpr_at_tau_e": 0.9983191707909235,
+      "ood_fpr_at_tau_e": 0.1946808510638298,
+      "n_id": 10709,
+      "n_ood": 1880
+    },
+    "svhn_test": {
+      "auroc": 1.0,
+      "aupr_ood": 1.0,
+      "fpr95": 0.0,
+      "id_energy_mean": -7.479032039642334,
+      "id_energy_std": 0.36684995889663696,
+      "ood_energy_mean": -1.8562493324279785,
+      "ood_energy_std": 0.06678988039493561,
+      "id_tpr_at_tau_e": 0.9983191707909235,
+      "ood_fpr_at_tau_e": 0.0,
+      "n_id": 10709,
+      "n_ood": 26032
+    },
+    "synthetic_noise": {
+      "auroc": 0.9999066205994958,
+      "aupr_ood": 0.9935135472704111,
+      "fpr95": 0.0,
+      "id_energy_mean": -7.479032039642334,
+      "id_energy_std": 0.36684995889663696,
+      "ood_energy_mean": -5.097801685333252,
+      "ood_energy_std": 0.02053813263773918,
+      "id_tpr_at_tau_e": 0.9983191707909235,
+      "ood_fpr_at_tau_e": 0.0,
+      "n_id": 10709,
+      "n_ood": 1000
+    }
+  },
+  "ood_macro_auroc_vs_pd_test": 0.9859791967183555,
+  "ood_macro_fpr95_vs_pd_test": 0.04946808510638298,
+  "ood_macro_auroc_vs_pv_test": 0.9946820058888626,
+  "ood_macro_fpr95_vs_pv_test": 0.0125,
+  "pd_test_energy_mean": -7.274726390838623,
+  "pd_test_energy_std": 0.6221649050712585,
+  "pv_test_energy_mean": -7.479032039642334,
+  "pv_test_energy_std": 0.36684995889663696
+}

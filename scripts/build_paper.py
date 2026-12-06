@@ -16,7 +16,7 @@ def main() -> int:
         return 1
 
     print("Compiling IEEE Research Paper using pdflatex...")
-    for pass_num in (1, 2):
+    for pass_num in (1, 2, 3):
         res = subprocess.run(
             ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "paper.tex"],
             cwd=PAPER_DIR,

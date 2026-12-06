@@ -1,0 +1,167 @@
+{
+  "best_epoch": 9,
+  "best_val_score": 0.8083034858948512,
+  "manifest_sha256": "7fd274dd40b5e04ba1bc4505338d9e6d7848226b458bfddd242c964e74b21a5c",
+  "pd_test_blind": {
+    "joint_acc": 0.6822033898305084,
+    "marginal_acc": 0.6822033898305084,
+    "joint_macro_f1": 0.6795113386530657,
+    "crop_acc": 0.8516949152542372,
+    "consistency": 0.9703389830508474,
+    "mask_mean": 0.35164979845285416,
+    "energy_mean": -7.274726390838623
+  },
+  "pv_test_blind": {
+    "joint_acc": 0.9936502007657111,
+    "marginal_acc": 0.9937435801662153,
+    "joint_macro_f1": 0.9922160671791104,
+    "crop_acc": 0.998132411989915,
+    "consistency": 0.999252964795966,
+    "mask_mean": 0.35521778783627916,
+    "energy_mean": -7.479032039642334
+  },
+  "pv_only_class_recall": {
+    "Apple___Black_rot": 1.0,
+    "Cherry_(including_sour)___Powdery_mildew": 0.9954337899543378,
+    "Corn_(maize)___healthy": 0.996,
+    "Grape___Esca_(Black_Measles)": 1.0,
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": 1.0,
+    "Orange___Haunglongbing_(Citrus_greening)": 1.0,
+    "Peach___Bacterial_spot": 1.0,
+    "Potato___healthy": 0.96875,
+    "Strawberry___Leaf_scorch": 1.0,
+    "Tomato___Target_Spot": 0.9791666666666666
+  },
+  "calibration_preview": {
+    "temperature": 1.1085022928057986,
+    "crop_temperature": 1.432203040071821,
+    "q_hat": 0.9997718334197998,
+    "energy_threshold": -6.269865989685059,
+    "conformal_method": "aps",
+    "oe_train_source": "cifar100_85_non_plant",
+    "ood_suite_names": [
+      "cifar10_test",
+      "dtd_test",
+      "svhn_test",
+      "synthetic_noise"
+    ],
+    "pd_test_aps_coverage": 0.9872881355932204,
+    "pd_test_aps_mean_size": 12.601694915254237,
+    "ood_suites_vs_pd_test": {
+      "cifar10_test": {
+        "auroc": 1.0,
+        "aupr_ood": 1.0,
+        "fpr95": 0.0,
+        "id_energy_mean": -7.274726390838623,
+        "id_energy_std": 0.6221649050712585,
+        "ood_energy_mean": -1.6646394729614258,
+        "ood_energy_std": 0.07664237916469574,
+        "id_tpr_at_tau_e": 0.940677966101695,
+        "ood_fpr_at_tau_e": 0.0,
+        "n_id": 236,
+        "n_ood": 10000
+      },
+      "dtd_test": {
+        "auroc": 0.9439167868734223,
+        "aupr_ood": 0.9916365190450895,
+        "fpr95": 0.19787234042553192,
+        "id_energy_mean": -7.274726390838623,
+        "id_energy_std": 0.6221649050712585,
+        "ood_energy_mean": -5.8443827629089355,
+        "ood_energy_std": 0.6189042329788208,
+        "id_tpr_at_tau_e": 0.940677966101695,
+        "ood_fpr_at_tau_e": 0.1946808510638298,
+        "n_id": 236,
+        "n_ood": 1880
+      },
+      "svhn_test": {
+        "auroc": 1.0,
+        "aupr_ood": 1.0,
+        "fpr95": 0.0,
+        "id_energy_mean": -7.274726390838623,
+        "id_energy_std": 0.6221649050712585,
+        "ood_energy_mean": -1.8562493324279785,
+        "ood_energy_std": 0.06678988039493561,
+        "id_tpr_at_tau_e": 0.940677966101695,
+        "ood_fpr_at_tau_e": 0.0,
+        "n_id": 236,
+        "n_ood": 26032
+      },
+      "synthetic_noise": {
+        "auroc": 1.0,
+        "aupr_ood": 1.0,
+        "fpr95": 0.0,
+        "id_energy_mean": -7.274726390838623,
+        "id_energy_std": 0.6221649050712585,
+        "ood_energy_mean": -5.097801685333252,
+        "ood_energy_std": 0.02053813263773918,
+        "id_tpr_at_tau_e": 0.940677966101695,
+        "ood_fpr_at_tau_e": 0.0,
+        "n_id": 236,
+        "n_ood": 1000
+      }
+    },
+    "ood_suites_vs_pv_test": {
+      "cifar10_test": {
+        "auroc": 1.0,
+        "aupr_ood": 1.0,
+        "fpr95": 0.0,
+        "id_energy_mean": -7.479032039642334,
+        "id_energy_std": 0.36684995889663696,
+        "ood_energy_mean": -1.6646394729614258,
+        "ood_energy_std": 0.07664237916469574,
+        "id_tpr_at_tau_e": 0.9983191707909235,
+        "ood_fpr_at_tau_e": 0.0,
+        "n_id": 10709,
+        "n_ood": 10000
+      },
+      "dtd_test": {
+        "auroc": 0.9788214029559547,
+        "aupr_ood": 0.9600195797503641,
+        "fpr95": 0.05,
+        "id_energy_mean": -7.479032039642334,
+        "id_energy_std": 0.36684995889663696,
+        "ood_energy_mean": -5.8443827629089355,
+        "ood_energy_std": 0.6189042329788208,
+        "id_tpr_at_tau_e": 0.9983191707909235,
+        "ood_fpr_at_tau_e": 0.1946808510638298,
+        "n_id": 10709,
+        "n_ood": 1880
+      },
+      "svhn_test": {
+        "auroc": 1.0,
+        "aupr_ood": 1.0,
+        "fpr95": 0.0,
+        "id_energy_mean": -7.479032039642334,
+        "id_energy_std": 0.36684995889663696,
+        "ood_energy_mean": -1.8562493324279785,
+        "ood_energy_std": 0.06678988039493561,
+        "id_tpr_at_tau_e": 0.9983191707909235,
+        "ood_fpr_at_tau_e": 0.0,
+        "n_id": 10709,
+        "n_ood": 26032
+      },
+      "synthetic_noise": {
+        "auroc": 0.9999066205994958,
+        "aupr_ood": 0.9935135472704111,
+        "fpr95": 0.0,
+        "id_energy_mean": -7.479032039642334,
+        "id_energy_std": 0.36684995889663696,
+        "ood_energy_mean": -5.097801685333252,
+        "ood_energy_std": 0.02053813263773918,
+        "id_tpr_at_tau_e": 0.9983191707909235,
+        "ood_fpr_at_tau_e": 0.0,
+        "n_id": 10709,
+        "n_ood": 1000
+      }
+    },
+    "ood_macro_auroc_vs_pd_test": 0.9859791967183555,
+    "ood_macro_fpr95_vs_pd_test": 0.04946808510638298,
+    "ood_macro_auroc_vs_pv_test": 0.9946820058888626,
+    "ood_macro_fpr95_vs_pv_test": 0.0125,
+    "pd_test_energy_mean": -7.274726390838623,
+    "pd_test_energy_std": 0.6221649050712585,
+    "pv_test_energy_mean": -7.479032039642334,
+    "pv_test_energy_std": 0.36684995889663696
+  }
+}

@@ -1,6 +1,7 @@
 {
   "dataset": "PlantVillage",
   "domain": "controlled",
+  "rows": 43306,
   "images_indexed": 43306,
   "unreadable_images": 0,
   "classes": {
@@ -50,5 +51,6 @@
   "seed": 42,
   "split_warning": "Upstream split preserved; audit cross-split duplicates and grouping.",
   "generated_by": "scripts/freeze_evaluation_splits.py",
-  "source_manifest": "plantvillage_development.csv"
+  "source_manifest": "plantvillage_development.csv",
+  "source_manifest_sha256": "f7282e8f16c7e40985cdb363e958e7a7794e3543f68c877e72809348137a2384"
 }

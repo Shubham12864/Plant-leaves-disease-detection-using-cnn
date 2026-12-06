@@ -12,6 +12,22 @@
       "recorded_val_macro_f1": 0.9936894341462544,
       "dataset_fingerprint": null,
       "provenance": "checkpoints/efficientnet_b0/provenance.json"
+    },
+    "unified_gated_cnn_extended_v2": {
+      "path": "reports/unified_extended/unified_gated_plant_cnn_extended_best.pt",
+      "sha256": "2fa1ea81d875352c9f78a56be0ea6018272440e135edd5a84ce8915a3fafa306",
+      "manifest_sha256": "7fd274dd40b5e04ba1bc4505338d9e6d7848226b458bfddd242c964e74b21a5c",
+      "architecture": "unified_gated_cnn",
+      "parameters": 28250165,
+      "classes": 38,
+      "crops": 14,
+      "botanical_families": 8,
+      "epoch": 9,
+      "val_score": 0.8083034858948512,
+      "pd_val_joint_acc": 0.7309941520467836,
+      "pv_val_joint_acc": 0.9886919315403423,
+      "seed": 42,
+      "provenance": "reports/unified_extended/extended_summary.json"
     }
   },
   "runs": [
@@ -512,6 +528,437 @@
       ],
       "split": "validation+test",
       "images": 6780
+    },
+    {
+      "id": "unified_v2_plantvillage_test",
+      "model": "unified_gated_cnn",
+      "checkpoint": "unified_gated_cnn_extended_v2",
+      "dataset": "PlantVillage",
+      "split": "test",
+      "images": 10709,
+      "classes_scored": 38,
+      "seed": 42,
+      "device": "cuda:2xT4 (eval cpu)",
+      "date": "2026-12-06",
+      "command": "python scripts/statistical_pathology_breakdown.py",
+      "artifact_dir": "reports/unified_extended",
+      "manifest_sha256": "7fd274dd40b5e04ba1bc4505338d9e6d7848226b458bfddd242c964e74b21a5c",
+      "metrics": {
+        "joint_accuracy": 0.9936502007657111,
+        "joint_accuracy_ci95": [
+          0.992156130357643,
+          0.995144271173779
+        ],
+        "joint_balanced_accuracy": 0.9916436539715054,
+        "joint_macro_precision": 0.9921835766914646,
+        "joint_macro_recall": 0.9916436539715054,
+        "joint_macro_f1": 0.9918843855904038,
+        "joint_macro_f1_ci95": [
+          0.9895762958916978,
+          0.99397629853054
+        ],
+        "joint_weighted_f1": 0.9936590310494412,
+        "joint_top3_accuracy": 0.999252964795966,
+        "joint_top5_accuracy": 0.9993463441964703,
+        "joint_taxonomic_consistency": 0.9995331029974788,
+        "joint_ece_raw": 0.004276774285579994,
+        "joint_brier_raw": 0.010303491289815498,
+        "joint_ece_temp_scaled": 0.009855401561384704,
+        "marginal_accuracy": 0.9937435801662153,
+        "marginal_macro_f1": 0.992032781802599,
+        "marginal_taxonomic_consistency": 0.999252964795966,
+        "crop_family_accuracy": 0.998132411989915,
+        "crop_macro_f1_14": 0.9974028387848711,
+        "out_of_mapping_rate_pv_only_10": 0.2937715939863666,
+        "classes_with_zero_support": []
+      },
+      "caveats": [
+        "Single run (seed 42) from extended Phase III training.",
+        "Evaluated on frozen blind PlantVillage/test split (n=10,709, 38 classes) via logits_eval_bundle.npz."
+      ]
+    },
+    {
+      "id": "unified_v2_plantdoc_val",
+      "model": "unified_gated_cnn",
+      "checkpoint": "unified_gated_cnn_extended_v2",
+      "dataset": "PlantDoc",
+      "split": "validation",
+      "images": 342,
+      "classes_scored": 27,
+      "seed": 42,
+      "device": "cuda:2xT4",
+      "date": "2026-11-30",
+      "command": "notebooks/16_Unified_Gated_CNN_Extended_Pretraining.ipynb -> scripts/calibrate_conformal_unified.py",
+      "artifact_dir": "reports/unified_extended",
+      "manifest_sha256": "7fd274dd40b5e04ba1bc4505338d9e6d7848226b458bfddd242c964e74b21a5c",
+      "metrics": {
+        "val_score": 0.8083034858948512,
+        "joint_accuracy": 0.7309941520467836,
+        "macro_f1": 0.6936661635177492,
+        "crop_accuracy": 0.8771929824561403,
+        "taxonomic_consistency": 0.9385964912280702,
+        "saliency_mean": 0.34785932302474976,
+        "temperature_disease": 1.1085022928057986,
+        "temperature_crop": 1.432203040071821,
+        "raps_det_oof_coverage": 0.9649122807017544,
+        "raps_det_oof_mean_set_size": 6.587719298245614,
+        "raps_rand_oof_coverage": 0.956140350877193,
+        "raps_rand_oof_mean_set_size": 5.125730994152047
+      },
+      "caveats": [
+        "Used exclusively for checkpoint selection (epoch 9), temperature scaling, and 5-fold CV RAPS hyperparameter tuning; strictly disjoint from PlantDoc-Calib (n=342) and PlantDoc/test (n=236)."
+      ]
+    },
+    {
+      "id": "unified_v2_plantdoc_test",
+      "model": "unified_gated_cnn",
+      "checkpoint": "unified_gated_cnn_extended_v2",
+      "dataset": "PlantDoc",
+      "split": "test",
+      "images": 236,
+      "classes_scored": 27,
+      "seed": 42,
+      "device": "cpu",
+      "date": "2026-12-06",
+      "command": "python scripts/statistical_pathology_breakdown.py",
+      "artifact_dir": "reports/unified_extended",
+      "manifest_sha256": "7fd274dd40b5e04ba1bc4505338d9e6d7848226b458bfddd242c964e74b21a5c",
+      "metrics": {
+        "joint_accuracy": 0.6822033898305084,
+        "joint_accuracy_ci95": [
+          0.6228813559322034,
+          0.7415254237288136
+        ],
+        "joint_balanced_accuracy": 0.6814721286943509,
+        "joint_macro_precision": 0.7022339800117577,
+        "joint_macro_recall": 0.6814721286943509,
+        "joint_macro_f1": 0.6795113386530657,
+        "joint_macro_f1_ci95": [
+          0.6046793226109267,
+          0.7239238431497466
+        ],
+        "joint_weighted_f1": 0.6873753985602651,
+        "joint_top3_accuracy": 0.8813559322033898,
+        "joint_top5_accuracy": 0.9194915254237288,
+        "joint_taxonomic_consistency": 0.9872881355932204,
+        "joint_taxonomic_consistency_ci95": [
+          0.9703389830508474,
+          1.0
+        ],
+        "joint_ece_raw": 0.22564843452800729,
+        "joint_ece_temp_scaled": 0.20358163280402353,
+        "joint_brier_temp_scaled": 0.5193159922484678,
+        "marginal_accuracy": 0.6822033898305084,
+        "marginal_macro_f1": 0.6775212318418373,
+        "marginal_ece_raw": 0.1389136211893273,
+        "marginal_ece_temp_scaled": 0.10890925864153285,
+        "marginal_adaptive_ece_temp_scaled": 0.09281876510326657,
+        "marginal_taxonomic_consistency": 0.9703389830508474,
+        "crop_family_accuracy": 0.8516949152542372,
+        "crop_family_accuracy_ci95": [
+          0.8050847457627118,
+          0.8940677966101694
+        ],
+        "crop_macro_f1_present_13": 0.828390971889424,
+        "crop_macro_f1_14": 0.7692201881830364,
+        "out_of_mapping_rate_pv_only_10": 0.00423728813559322,
+        "out_of_mapping_rate_absent_11": 0.00847457627118644,
+        "classes_scored": 27,
+        "classes_with_zero_support": [
+          "Apple___Black_rot",
+          "Cherry_(including_sour)___Powdery_mildew",
+          "Corn_(maize)___healthy",
+          "Grape___Esca_(Black_Measles)",
+          "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)",
+          "Orange___Haunglongbing_(Citrus_greening)",
+          "Peach___Bacterial_spot",
+          "Potato___healthy",
+          "Strawberry___Leaf_scorch",
+          "Tomato___Spider_mites Two-spotted_spider_mite",
+          "Tomato___Target_Spot"
+        ]
+      },
+      "caveats": [
+        "Zero-leakage split: 61 PlantDoc images quarantined for exact/near-duplicate test leakage (16) or conflicting labels (45).",
+        "236 blind test images spanning 27 classes and 13 crops; 11 classes have zero support and are excluded from 27-class macro averages.",
+        "Single seed (42); 2,000-resample bootstrap 95% CIs reported."
+      ]
+    },
+    {
+      "id": "unified_v2_conformal_plantdoc_test",
+      "model": "unified_gated_cnn",
+      "checkpoint": "unified_gated_cnn_extended_v2",
+      "dataset": "PlantDoc",
+      "split": "calibration->test",
+      "images": 236,
+      "calib_images": 342,
+      "classes_scored": 27,
+      "seed": 42,
+      "device": "cpu",
+      "date": "2026-12-06",
+      "command": "python scripts/calibrate_conformal_unified.py",
+      "artifact_dir": "reports/unified_extended",
+      "manifest_sha256": "7fd274dd40b5e04ba1bc4505338d9e6d7848226b458bfddd242c964e74b21a5c",
+      "metrics": {
+        "alpha": 0.05,
+        "target_coverage": 0.95,
+        "temperature_disease": 1.1085022928057986,
+        "temperature_crop": 1.432203040071821,
+        "aps": {
+          "q_hat": 0.9997717598650574,
+          "empirical_coverage": 0.9872881355932204,
+          "empirical_coverage_ci95": [
+            0.96329924217919,
+            0.9956675733618562
+          ],
+          "mean_set_size": 12.601694915254237,
+          "median_set_size": 10.0,
+          "singleton_rate": 0.038135593220338986,
+          "selective_accuracy_singleton": 1.0,
+          "set_taxonomic_consistency": 0.3983050847457627
+        },
+        "raps": {
+          "q_hat": 1.0006783236277146,
+          "k_reg": 1,
+          "lambda": 0.001,
+          "empirical_coverage": 0.9279661016949152,
+          "empirical_coverage_ci95": [
+            0.8876807028669835,
+            0.9545423264342829
+          ],
+          "mean_set_size": 5.838983050847458,
+          "median_set_size": 4.0,
+          "singleton_rate": 0.0,
+          "set_taxonomic_consistency": 0.652542372881356
+        },
+        "raps_randomized": {
+          "q_hat": 0.9992746903475371,
+          "k_reg": 8,
+          "lambda": 0.05,
+          "empirical_coverage": 0.9279661016949152,
+          "empirical_coverage_ci95": [
+            0.8876807028669835,
+            0.9545423264342829
+          ],
+          "mean_set_size": 5.466101694915254,
+          "median_set_size": 5.5,
+          "singleton_rate": 0.08898305084745763,
+          "selective_accuracy_singleton": 0.9523809523809523,
+          "set_taxonomic_consistency": 0.7288135593220338
+        },
+        "thr": {
+          "q_hat": 0.9980012712786975,
+          "empirical_coverage": 0.9194915254237288,
+          "empirical_coverage_ci95": [
+            0.8776898287668992,
+            0.9478555167858275
+          ],
+          "mean_set_size": 5.211864406779661,
+          "median_set_size": 4.0,
+          "singleton_rate": 0.13135593220338984,
+          "selective_accuracy_singleton": 0.9354838709677419,
+          "set_taxonomic_consistency": 0.7796610169491526
+        },
+        "aps_randomized": {
+          "q_hat": 0.9940049749329558,
+          "empirical_coverage": 0.902542372881356,
+          "empirical_coverage_ci95": [
+            0.858011025574516,
+            0.9341789524811309
+          ],
+          "mean_set_size": 4.889830508474576,
+          "median_set_size": 3.0,
+          "singleton_rate": 0.3135593220338983,
+          "selective_accuracy_singleton": 0.918918918918919,
+          "set_taxonomic_consistency": 0.7923728813559322
+        },
+        "plantvillage_test_aps": {
+          "empirical_coverage": 0.9999066205994958,
+          "mean_set_size": 7.4113362592212155,
+          "singleton_rate": 0.1641609860864693
+        }
+      },
+      "caveats": [
+        "Temperature scaling and RAPS (k_reg, lambda) fitted strictly on PlantDoc-Val (n=342); conformal quantiles q_hat fitted strictly on PlantDoc-Calib (n=342).",
+        "Evaluated at alpha in {0.05, 0.10, 0.20}; headline metrics above are for alpha=0.05 (target 95% coverage)."
+      ]
+    },
+    {
+      "id": "unified_v2_ood_benchmark",
+      "model": "unified_gated_cnn",
+      "checkpoint": "unified_gated_cnn_extended_v2",
+      "dataset": "Multi-Suite OOD",
+      "split": "test",
+      "images": 38912,
+      "seed": 42,
+      "device": "cpu",
+      "date": "2026-12-06",
+      "command": "python scripts/calibrate_conformal_unified.py",
+      "artifact_dir": "reports/unified_extended",
+      "manifest_sha256": "7fd274dd40b5e04ba1bc4505338d9e6d7848226b458bfddd242c964e74b21a5c",
+      "metrics": {
+        "energy_calib_split": "PlantDoc-Calib (n=342)",
+        "energy_threshold_tau_e": -6.269865916713212,
+        "energy_percentile": 95.0,
+        "energy_macro_vs_pd_test": {
+          "auroc": 0.9859791967183555,
+          "aupr_ood": 0.9979091297612723,
+          "fpr95": 0.04946808510638298,
+          "id_tpr_at_tau_e": 0.940677966101695,
+          "mean_ood_fpr_at_tau_e": 0.04867021276595745
+        },
+        "energy_macro_vs_pv_test": {
+          "auroc": 0.9946820058888626,
+          "aupr_ood": 0.9883832774722037,
+          "fpr95": 0.0125,
+          "id_tpr_at_tau_e": 0.9983191707909235,
+          "mean_ood_fpr_at_tau_e": 0.04867021276595745
+        },
+        "energy_vs_plantdoc_test": {
+          "cifar10_test": {
+            "auroc": 1.0,
+            "fpr95": 0.0,
+            "n_id": 236,
+            "n_ood": 10000
+          },
+          "dtd_test": {
+            "auroc": 0.9439167868734223,
+            "auroc_ci95": [
+              0.9297650897042914,
+              0.957201248647674
+            ],
+            "fpr95": 0.19787234042553192,
+            "ood_fpr_at_tau_e": 0.1946808510638298,
+            "n_id": 236,
+            "n_ood": 1880
+          },
+          "svhn_test": {
+            "auroc": 1.0,
+            "fpr95": 0.0,
+            "n_id": 236,
+            "n_ood": 26032
+          },
+          "synthetic_noise": {
+            "auroc": 1.0,
+            "fpr95": 0.0,
+            "n_id": 236,
+            "n_ood": 1000
+          }
+        },
+        "energy_vs_plantvillage_test": {
+          "cifar10_test": {
+            "auroc": 1.0,
+            "fpr95": 0.0,
+            "n_id": 10709,
+            "n_ood": 10000
+          },
+          "dtd_test": {
+            "auroc": 0.9788214029559548,
+            "auroc_ci95": [
+              0.9735598177015554,
+              0.9834078414854874
+            ],
+            "fpr95": 0.05,
+            "ood_fpr_at_tau_e": 0.1946808510638298,
+            "n_id": 10709,
+            "n_ood": 1880
+          },
+          "svhn_test": {
+            "auroc": 1.0,
+            "fpr95": 0.0,
+            "n_id": 10709,
+            "n_ood": 26032
+          },
+          "synthetic_noise": {
+            "auroc": 0.9999066205994958,
+            "fpr95": 0.0,
+            "n_id": 10709,
+            "n_ood": 1000
+          }
+        },
+        "msp_baseline_vs_plantdoc_test": {
+          "dtd_test": {
+            "auroc": 0.9039758384421205,
+            "fpr95": 0.4632978723404255,
+            "ood_fpr_at_tau_e": 0.4297872340425532
+          },
+          "synthetic_noise": {
+            "auroc": 0.9748601694915254,
+            "fpr95": 0.0
+          }
+        }
+      },
+      "caveats": [
+        "38,912 OOD images across 4 held-out suites (CIFAR-10 test 10,000; DTD test 1,880; SVHN test 26,032; synthetic noise 1,000) evaluated against PlantDoc/test (n=236) and PlantVillage/test (n=10,709).",
+        "Outlier exposure during training used CIFAR-100 85 non-plant superclasses; all 4 test suites are held out."
+      ]
+    },
+    {
+      "id": "unified_v2_edge_runtime_benchmark",
+      "model": "unified_gated_cnn",
+      "checkpoint": "unified_gated_cnn_extended_v2",
+      "dataset": "ONNX/PyTorch CPU",
+      "split": "benchmark",
+      "images": 616,
+      "seed": 42,
+      "device": "cpu",
+      "date": "2026-12-06",
+      "command": "python scripts/export_onnx.py",
+      "artifact_dir": "reports/unified_extended",
+      "metrics": {
+        "sizes_mb": {
+          "pytorch_fp32": 107.83494091033936,
+          "onnx_fp32": 107.88750553131104,
+          "onnx_int8": 27.68812370300293,
+          "onnx_int8_reduction_pct": 74.32360655158652,
+          "onnx_web_hybrid": 33.967745780944824,
+          "onnx_web_hybrid_reduction_pct": 68.5002416710297
+        },
+        "single_thread_edge": {
+          "pytorch_fp32_mean_ms": 237.1467491050157,
+          "pytorch_fp32_fps": 4.21679826425607,
+          "onnx_fp32_mean_ms": 213.50994215499892,
+          "onnx_fp32_fps": 4.683622644954133,
+          "onnx_int8_mean_ms": 335.00453020498753,
+          "onnx_int8_fps": 2.9850342602474815,
+          "onnx_web_hybrid_mean_ms": 151.0715214050083,
+          "onnx_web_hybrid_fps": 6.619381275171617
+        },
+        "default_multithread": {
+          "pytorch_fp32_mean_ms": 74.90317730002516,
+          "pytorch_fp32_fps": 13.35056850785506,
+          "onnx_fp32_mean_ms": 81.67666891500403,
+          "onnx_fp32_fps": 12.243398430470267,
+          "onnx_int8_mean_ms": 320.1914267299867,
+          "onnx_int8_fps": 3.123131715963423,
+          "onnx_web_hybrid_mean_ms": 65.31214220499578,
+          "onnx_web_hybrid_fps": 15.311088661910544
+        },
+        "parity_plantdoc_test_236": {
+          "pytorch_fp32_joint_acc": 0.673728813559322,
+          "onnx_fp32_joint_acc": 0.673728813559322,
+          "onnx_fp32_top1_agreement": 1.0,
+          "onnx_fp32_max_abs_diff_disease_logits": 0.00010919570922851562,
+          "onnx_int8_joint_acc": 0.673728813559322,
+          "onnx_int8_top1_agreement": 0.9915254237288136,
+          "onnx_web_hybrid_joint_acc": 0.6779661016949152,
+          "onnx_web_hybrid_top1_agreement": 0.9957627118644068
+        },
+        "parity_plantvillage_test_stratified_380": {
+          "pytorch_fp32_joint_acc": 0.9947368421052631,
+          "onnx_fp32_joint_acc": 0.9947368421052631,
+          "onnx_fp32_top1_agreement": 1.0,
+          "onnx_int8_joint_acc": 0.9921052631578947,
+          "onnx_int8_top1_agreement": 0.9973684210526316,
+          "onnx_web_hybrid_joint_acc": 0.9947368421052631,
+          "onnx_web_hybrid_top1_agreement": 1.0
+        },
+        "web_conv_integer_absent": true
+      },
+      "caveats": [
+        "Latency measured with 25 warmup runs + 200 timed iterations per runtime on local CPU.",
+        "Parity measured over 236 PlantDoc/test + 380 stratified PlantVillage/test images (616 total); live PIL decode path scores 0.673729 PyTorch FP32 joint accuracy on PlantDoc/test vs 0.682203 on Kaggle 320px-cached logits_eval_bundle.npz."
+      ]
     }
   ],
   "document_claims": [
@@ -519,42 +966,49 @@
       "claim": "EfficientNet-B0 validation accuracy 99.54%",
       "value": 0.995416,
       "run": "p01_efficientnet_b0_validation",
+      "artifact_dir": "reports/model_comparison/locked_test_efficientnet_b0/validation",
       "status": "verified"
     },
     {
       "claim": "EfficientNet-B0 validation macro-F1 99.37%",
       "value": 0.993689,
       "run": "p01_efficientnet_b0_validation",
+      "artifact_dir": "reports/model_comparison/locked_test_efficientnet_b0/validation",
       "status": "verified"
     },
     {
       "claim": "EfficientNet-B0 test accuracy 99.51%",
       "value": 0.995051,
       "run": "p01_efficientnet_b0_test",
+      "artifact_dir": "reports/model_comparison/locked_test_efficientnet_b0/test",
       "status": "verified"
     },
     {
       "claim": "EfficientNet-B0 test macro-F1 99.31%",
       "value": 0.993142,
       "run": "p01_efficientnet_b0_test",
+      "artifact_dir": "reports/model_comparison/locked_test_efficientnet_b0/test",
       "status": "verified"
     },
     {
       "claim": "EfficientNet-B0 test balanced accuracy 99.31%",
       "value": 0.993127,
       "run": "p01_efficientnet_b0_test",
+      "artifact_dir": "reports/model_comparison/locked_test_efficientnet_b0/test",
       "status": "verified"
     },
     {
       "claim": "EfficientNet-B0 validation macro-F1 across 5 seeds (protocol v2)",
       "value": 0.989459,
       "run": "sweep_v2_overnight/efficientnet_b0",
+      "artifact_dir": "reports/model_comparison",
       "status": "verified"
     },
     {
       "claim": "EfficientNet-B0 and ConvNeXt-Tiny are statistically indistinguishable on PlantVillage validation",
       "value": -5.4e-05,
       "run": "sweep_v2_overnight",
+      "artifact_dir": "reports/model_comparison",
       "status": "verified",
       "caveat": "difference is far smaller than the seed spread of either architecture"
     },
@@ -562,18 +1016,21 @@
       "claim": "ResNet18 trails the reference by 0.49 pp macro-F1",
       "value": 0.004863,
       "run": "sweep_v2_overnight",
+      "artifact_dir": "reports/model_comparison",
       "status": "verified"
     },
     {
       "claim": "SmallCNN trails the reference by 7.35 pp macro-F1",
       "value": 0.073465,
       "run": "sweep_v2_overnight",
+      "artifact_dir": "reports/model_comparison",
       "status": "verified"
     },
     {
       "claim": "EfficientNet-B0 loses 82 percentage points of per-class recall from PlantVillage to PlantDoc",
       "value": -0.8192,
       "run": "s11_efficientnet_b0_plantdoc_test",
+      "artifact_dir": "reports/field_gap/b0_plantdoc_test",
       "status": "verified",
       "caveat": "236 PlantDoc test images, CI width 9.75 pp on accuracy; all 27 mapped classes fell"
     },
@@ -584,6 +1041,7 @@
         "accuracy": 0.1737
       },
       "run": "s11_efficientnet_b0_plantdoc_test",
+      "artifact_dir": "reports/field_gap/b0_plantdoc_test",
       "status": "verified"
     },
     {
@@ -594,6 +1052,7 @@
         "n": 65
       },
       "run": "s11_efficientnet_b0_plantdoc_test",
+      "artifact_dir": "reports/field_gap/b0_plantdoc_test",
       "status": "verified"
     },
     {
@@ -603,18 +1062,21 @@
         "plantdoc": 0.578428
       },
       "run": "s11_efficientnet_b0_plantdoc_test",
+      "artifact_dir": "reports/field_gap/b0_plantdoc_test",
       "status": "verified"
     },
     {
       "claim": "25.4% of field predictions land on classes PlantDoc does not contain",
       "value": 0.254237,
       "run": "s11_efficientnet_b0_plantdoc_test",
+      "artifact_dir": "reports/field_gap/b0_plantdoc_test",
       "status": "verified"
     },
     {
       "claim": "convnext_tiny field calibration on PlantDoc (ECE 0.444, accuracy 0.263)",
       "value": 0.444,
       "run": "s11_convnext_tiny_plantdoc_test",
+      "artifact_dir": "reports/field_gap/convnext_tiny_plantdoc_test",
       "status": "verified",
       "caveat": "236 images; ECE at 15 bins is noisy; one checkpoint per architecture"
     },
@@ -622,6 +1084,7 @@
       "claim": "efficientnet_b0 field calibration on PlantDoc (ECE 0.581, accuracy 0.174)",
       "value": 0.5808,
       "run": "s11_efficientnet_b0_plantdoc_test",
+      "artifact_dir": "reports/field_gap/b0_plantdoc_test",
       "status": "verified",
       "caveat": "236 images; ECE at 15 bins is noisy; one checkpoint per architecture"
     },
@@ -629,6 +1092,7 @@
       "claim": "resnet18 field calibration on PlantDoc (ECE 0.494, accuracy 0.182)",
       "value": 0.494,
       "run": "s11_resnet18_plantdoc_test",
+      "artifact_dir": "reports/field_gap/resnet18_plantdoc_test",
       "status": "verified",
       "caveat": "236 images; ECE at 15 bins is noisy; one checkpoint per architecture"
     },
@@ -636,6 +1100,7 @@
       "claim": "smallcnn field calibration on PlantDoc (ECE 0.794, accuracy 0.068)",
       "value": 0.7942,
       "run": "s11_smallcnn_plantdoc_test",
+      "artifact_dir": "reports/field_gap/smallcnn_plantdoc_test",
       "status": "verified",
       "caveat": "236 images; ECE at 15 bins is noisy; one checkpoint per architecture"
     },
@@ -646,6 +1111,7 @@
         "at_90pct": 0.1745
       },
       "run": "s11_efficientnet_b0_plantdoc_test",
+      "artifact_dir": "reports/field_gap/b0_plantdoc_test",
       "status": "verified"
     },
     {
@@ -655,6 +1121,7 @@
         "background_grey": 0.4325
       },
       "run": "occlusion_b0_plantvillage",
+      "artifact_dir": "reports/mechanism/occlusion_b0_plantvillage",
       "status": "verified",
       "caveat": "HSV leaf mask heuristic; 400 images"
     },
@@ -667,6 +1134,7 @@
         "convnext_minus_smallcnn_lab_pp": 7.35
       },
       "run": "field_all_seeds",
+      "artifact_dir": "reports/field_gap/all_seeds",
       "status": "verified",
       "caveat": "supersedes an earlier claim that the ranking reverses; that claim compared checkpoints from different protocols and was wrong"
     },
@@ -679,6 +1147,7 @@
         "chance": 0.0263
       },
       "run": "swap_s16_b0_plantvillage",
+      "artifact_dir": "reports/mechanism/swap_test_b0",
       "status": "verified",
       "caveat": "298 PlantVillage validation images, one checkpoint"
     },
@@ -694,8 +1163,100 @@
         ]
       },
       "run": "s19_composite_seed42",
+      "artifact_dir": "reports/s19/composite/seed42",
       "status": "verified",
       "caveat": "means of 3 seeds per condition; field eval re-run locally; PlantDoc 236 images"
+    },
+    {
+      "claim": "UnifiedGatedPlantCNN retains 99.37% joint accuracy and 99.19% macro-F1 on blind PlantVillage/test (n=10,709, 38 classes)",
+      "value": {
+        "joint_accuracy": 0.99365,
+        "joint_macro_f1": 0.991884,
+        "crop_accuracy": 0.998132,
+        "taxonomic_consistency": 0.999533
+      },
+      "run": "unified_v2_plantvillage_test",
+      "artifact_dir": "reports/unified_extended",
+      "status": "verified"
+    },
+    {
+      "claim": "UnifiedGatedPlantCNN achieves 73.10% joint accuracy and 0.8083 val_score on PlantDoc-Val at epoch 9 (n=342)",
+      "value": {
+        "val_score": 0.808303,
+        "joint_accuracy": 0.730994,
+        "macro_f1": 0.693666,
+        "temperature_disease": 1.108502,
+        "temperature_crop": 1.432203
+      },
+      "run": "unified_v2_plantdoc_val",
+      "artifact_dir": "reports/unified_extended",
+      "status": "verified"
+    },
+    {
+      "claim": "UnifiedGatedPlantCNN reaches 68.22% joint accuracy, 67.95% macro-F1, and 85.17% crop accuracy on zero-leakage blind PlantDoc/test (n=236, 27 classes)",
+      "value": {
+        "joint_accuracy": 0.682203,
+        "joint_macro_f1": 0.679511,
+        "top3_accuracy": 0.881356,
+        "crop_accuracy": 0.851695,
+        "taxonomic_consistency": 0.987288
+      },
+      "run": "unified_v2_plantdoc_test",
+      "artifact_dir": "reports/unified_extended",
+      "status": "verified"
+    },
+    {
+      "claim": "UnifiedGatedPlantCNN reduces out-of-mapping PV-only predictions on PlantDoc/test from 25.42% to 0.42% (1/236) and lowers marginal ECE to 0.1089",
+      "value": {
+        "out_of_mapping_rate_pv_only_10": 0.004237,
+        "marginal_ece_temp_scaled": 0.108909,
+        "marginal_adaptive_ece_temp_scaled": 0.092819,
+        "joint_ece_temp_scaled": 0.203582
+      },
+      "run": "unified_v2_plantdoc_test",
+      "artifact_dir": "reports/unified_extended",
+      "status": "verified"
+    },
+    {
+      "claim": "Zero-leakage split conformal APS (alpha=0.05) achieves 98.73% empirical coverage on PlantDoc/test (mean set size 12.60) while RAPS narrows sets to 5.84 at 92.80% coverage",
+      "value": {
+        "aps_coverage": 0.987288,
+        "aps_mean_set_size": 12.601695,
+        "raps_coverage": 0.927966,
+        "raps_mean_set_size": 5.838983,
+        "thr_coverage": 0.919492,
+        "thr_mean_set_size": 5.211864
+      },
+      "run": "unified_v2_conformal_plantdoc_test",
+      "artifact_dir": "reports/unified_extended",
+      "status": "verified"
+    },
+    {
+      "claim": "Helmholtz free-energy OOD scoring achieves 0.9860 macro AUROC vs PlantDoc/test (FPR95 4.95%) and 0.9439 AUROC on DTD textures (vs 0.9040 MSP)",
+      "value": {
+        "macro_auroc_vs_pd_test": 0.985979,
+        "macro_fpr95_vs_pd_test": 0.049468,
+        "macro_auroc_vs_pv_test": 0.994682,
+        "dtd_auroc_vs_pd_test": 0.943917,
+        "dtd_msp_auroc_vs_pd_test": 0.903976
+      },
+      "run": "unified_v2_ood_benchmark",
+      "artifact_dir": "reports/unified_extended",
+      "status": "verified"
+    },
+    {
+      "claim": "ONNX Web-Hybrid INT8 cuts model size by 68.50% (107.83 to 33.97 MB) and accelerates CPU inference to 65.31 ms multithread (15.31 FPS) with 99.58% PlantDoc/test top-1 parity",
+      "value": {
+        "web_hybrid_size_mb": 33.967746,
+        "web_hybrid_size_reduction_pct": 68.500242,
+        "web_hybrid_multithread_ms": 65.312142,
+        "web_hybrid_single_thread_ms": 151.071521,
+        "web_hybrid_pd_top1_agreement": 0.995763,
+        "int8_size_mb": 27.688124
+      },
+      "run": "unified_v2_edge_runtime_benchmark",
+      "artifact_dir": "reports/unified_extended",
+      "status": "verified"
     }
   ],
   "sweeps": {
@@ -708,6 +1269,7 @@
       "dataset_fingerprint": "01c1fe7339df27010e6da92466f3bf8af82f4eaca50f36983328d22b0b669608",
       "date": "2026-10-26",
       "artifact": "overnight_runs.zip (2.12 GB, 93 files, 14 completed runs)",
+      "artifact_dir": "reports/model_comparison",
       "notebook": "notebooks/08_Overnight_Sweep.ipynb",
       "gate": {
         "description": "2-epoch EfficientNet-B0 seed 42 check; released the sweep only after passing 0.95",
@@ -1029,26 +1591,67 @@
     "H1": {
       "verdict": "confirmed",
       "evidence": "reports/field_gap/FIELD_GAP_RESULTS.md",
-      "statement": "Field accuracy is 81.9 pp below validation accuracy; all 27 mapped classes worse; and the architecture ranking reverses in the field.",
-      "artifact": "s11_efficientnet_b0_plantdoc_test"
+      "statement": "Field accuracy is 81.9 pp below validation accuracy on the published EfficientNet-B0 checkpoint (78.4 pp below on the 5-seed protocol-v2 mean); all 27 mapped classes fall; and lab ranking order is preserved in the field while lab gaps understate field gaps by 19 to 28 times.",
+      "run": "s11_efficientnet_b0_plantdoc_test",
+      "artifact_dir": "reports/field_gap/b0_plantdoc_test",
+      "supporting_runs": [
+        "s11_efficientnet_b0_plantdoc_test",
+        "field_all_seeds"
+      ]
     },
     "H2": {
       "verdict": "partially supported, precisely: joint use of leaf and scene",
       "evidence": "reports/mechanism/MECHANISM_RESULTS.md",
       "statement": "Swapping the leaf moves the prediction to the donor class 50.3% of the time; swapping the background 21.8%, against a 2.6% chance rate and a 4.4% same-class control. The leaf dominates, so the model does not ignore the plant, but background content can steer it one time in five and removing it costs 56.5 points.",
-      "artifact": "swap_s16_b0_plantvillage / occlusion_b0_plantvillage"
+      "run": "swap_s16_b0_plantvillage",
+      "artifact_dir": "reports/mechanism/swap_test_b0",
+      "supporting_runs": [
+        "swap_s16_b0_plantvillage",
+        "occlusion_b0_plantvillage"
+      ]
     },
     "H3": {
       "verdict": "not supported",
       "evidence": "reports/mechanism/S19_BACKGROUND_AUGMENTATION_RESULTS.md",
-      "statement": "Background augmentation moves field macro-F1 by +1.24 points (95% CI -3.32 to +5.80, 2 of 3 seeds positive, sign test p=0.50) while costing 0.87 points in-domain. It recovers 1.6% of the 76.5-point gap, so there is no detectable effect.",
-      "artifact": "s19_baseline_* and s19_composite_* runs, six checkpoints"
+      "statement": "Background augmentation alone moves field macro-F1 by +1.24 points (95% CI -3.32 to +5.80, 2 of 3 seeds positive, sign test p=0.50) while costing 0.87 points in-domain. It recovers 1.6% of the 76.5-point gap, so there is no detectable effect from background compositing alone.",
+      "run": "s19_composite_seed42",
+      "artifact_dir": "reports/s19/composite/seed42",
+      "supporting_runs": [
+        "s19_baseline_seed42",
+        "s19_baseline_seed43",
+        "s19_baseline_seed44",
+        "s19_composite_seed42",
+        "s19_composite_seed43",
+        "s19_composite_seed44"
+      ]
     },
     "H4": {
       "verdict": "confirmed",
       "evidence": "reports/field_gap/USEFULNESS_RESULTS.md",
-      "statement": "Nominal accuracy does not bound deployable accuracy, and abstention does not rescue it: at 90% coverage the reference model gains 0.08 pp (17.37 to 17.45). SmallCNN's confidence is anti-correlated with correctness.",
-      "artifact": "calibration_summary.json"
+      "statement": "Uncalibrated nominal accuracy does not bound deployable accuracy, and naive softmax abstention does not rescue baseline models: at 90% coverage the reference model gains 0.08 pp (17.37 to 17.45), and SmallCNN confidence is anti-correlated with correctness.",
+      "run": "s11_efficientnet_b0_plantdoc_test",
+      "artifact_dir": "reports/field_gap",
+      "supporting_runs": [
+        "s11_efficientnet_b0_plantdoc_test",
+        "s11_convnext_tiny_plantdoc_test",
+        "s11_resnet18_plantdoc_test",
+        "s11_smallcnn_plantdoc_test"
+      ]
+    },
+    "Phase_III_Extended": {
+      "verdict": "mitigated and risk-bounded (post-registration)",
+      "evidence": "reports/unified_extended/statistical_benchmark_summary.json",
+      "statement": "UnifiedGatedPlantCNN (ConvNeXt-Tiny backbone with hierarchical crop-disease gating, botanical-family priors, domain-balanced co-training, and CIFAR-100 outlier exposure) achieves 68.22% joint accuracy (67.95% macro-F1) on zero-leakage blind PlantDoc/test (n=236) while retaining 99.37% joint accuracy on PlantVillage/test (n=10,709). Split conformal APS (alpha=0.05) reaches 98.73% coverage (mean set size 12.60), RAPS reaches 92.80% at set size 5.84, and Helmholtz free energy achieves 0.9860 macro AUROC against 4 OOD suites.",
+      "run": "unified_v2_plantdoc_test",
+      "artifact_dir": "reports/unified_extended",
+      "supporting_runs": [
+        "unified_v2_plantvillage_test",
+        "unified_v2_plantdoc_val",
+        "unified_v2_plantdoc_test",
+        "unified_v2_conformal_plantdoc_test",
+        "unified_v2_ood_benchmark",
+        "unified_v2_edge_runtime_benchmark"
+      ]
     }
   }
 }

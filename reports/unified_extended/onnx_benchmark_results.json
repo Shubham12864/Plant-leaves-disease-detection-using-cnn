@@ -1,0 +1,318 @@
+{
+  "checkpoint": "reports/unified_extended/unified_gated_plant_cnn_extended_best.pt",
+  "onnx_exports": {
+    "fp32": "reports/unified_extended/export/unified_gated_plant_cnn.onnx",
+    "int8": "reports/unified_extended/export/unified_gated_plant_cnn_int8.onnx",
+    "web_hybrid": "reports/unified_extended/export/unified_gated_plant_cnn_web.onnx"
+  },
+  "graph_verification": {
+    "int8_op_types": [
+      "Add",
+      "Cast",
+      "Constant",
+      "ConvInteger",
+      "Div",
+      "DynamicQuantizeLinear",
+      "Erf",
+      "Flatten",
+      "GlobalAveragePool",
+      "InstanceNormalization",
+      "LayerNormalization",
+      "MatMulInteger",
+      "Mul",
+      "Pow",
+      "ReduceMean",
+      "ReduceSum",
+      "Reshape",
+      "Shape",
+      "Sigmoid",
+      "Softmax",
+      "Sqrt",
+      "Transpose"
+    ],
+    "web_op_types": [
+      "Add",
+      "Cast",
+      "Constant",
+      "Conv",
+      "Div",
+      "DynamicQuantizeLinear",
+      "Erf",
+      "Flatten",
+      "GlobalAveragePool",
+      "InstanceNormalization",
+      "LayerNormalization",
+      "MatMulInteger",
+      "Mul",
+      "Pow",
+      "ReduceMean",
+      "ReduceSum",
+      "Reshape",
+      "Shape",
+      "Sigmoid",
+      "Softmax",
+      "Sqrt",
+      "Transpose"
+    ],
+    "web_conv_integer_absent": true
+  },
+  "sizes": {
+    "pytorch_fp32": {
+      "file_size_mb": 107.83494091033936,
+      "size_reduction_pct": 0.0
+    },
+    "onnx_fp32": {
+      "file_size_mb": 107.88750553131104,
+      "size_reduction_pct": -0.048745444220510414
+    },
+    "onnx_int8": {
+      "file_size_mb": 27.68812370300293,
+      "size_reduction_pct": 74.32360655158652
+    },
+    "onnx_web_hybrid": {
+      "file_size_mb": 33.967745780944824,
+      "size_reduction_pct": 68.5002416710297
+    }
+  },
+  "latency_benchmarks": {
+    "single_thread_edge": {
+      "pytorch_fp32": {
+        "mean_latency_ms": 237.1467491050157,
+        "median_latency_ms": 234.59201049990952,
+        "p95_latency_ms": 247.92167459997927,
+        "p99_latency_ms": 252.9960586403102,
+        "throughput_fps": 4.21679826425607,
+        "file_size_mb": 107.83494091033936,
+        "size_reduction_pct": 0.0,
+        "warmup_runs": 25,
+        "timed_iterations": 200,
+        "threads": 1
+      },
+      "onnx_fp32": {
+        "mean_latency_ms": 213.50994215499892,
+        "median_latency_ms": 211.5125299999363,
+        "p95_latency_ms": 224.01505364989586,
+        "p99_latency_ms": 232.11914040004098,
+        "throughput_fps": 4.683622644954133,
+        "file_size_mb": 107.88750553131104,
+        "size_reduction_pct": -0.048745444220510414,
+        "warmup_runs": 25,
+        "timed_iterations": 200,
+        "threads": 1
+      },
+      "onnx_int8": {
+        "mean_latency_ms": 335.00453020498753,
+        "median_latency_ms": 333.4915530001581,
+        "p95_latency_ms": 346.6894938500445,
+        "p99_latency_ms": 354.2998432100147,
+        "throughput_fps": 2.9850342602474815,
+        "file_size_mb": 27.68812370300293,
+        "size_reduction_pct": 74.32360655158652,
+        "warmup_runs": 25,
+        "timed_iterations": 200,
+        "threads": 1
+      },
+      "onnx_web_hybrid": {
+        "mean_latency_ms": 151.0715214050083,
+        "median_latency_ms": 150.68532700001924,
+        "p95_latency_ms": 156.8558849002784,
+        "p99_latency_ms": 160.66004656008772,
+        "throughput_fps": 6.619381275171617,
+        "file_size_mb": 33.967745780944824,
+        "size_reduction_pct": 68.5002416710297,
+        "warmup_runs": 25,
+        "timed_iterations": 200,
+        "threads": 1
+      }
+    },
+    "default_multithread": {
+      "pytorch_fp32": {
+        "mean_latency_ms": 74.90317730002516,
+        "median_latency_ms": 73.87583399986397,
+        "p95_latency_ms": 83.86447265024798,
+        "p99_latency_ms": 105.67326720029533,
+        "throughput_fps": 13.35056850785506,
+        "file_size_mb": 107.83494091033936,
+        "size_reduction_pct": 0.0,
+        "warmup_runs": 25,
+        "timed_iterations": 200,
+        "threads": "default"
+      },
+      "onnx_fp32": {
+        "mean_latency_ms": 81.67666891500403,
+        "median_latency_ms": 77.74941100001342,
+        "p95_latency_ms": 113.11787075032946,
+        "p99_latency_ms": 158.4970715902223,
+        "throughput_fps": 12.243398430470267,
+        "file_size_mb": 107.88750553131104,
+        "size_reduction_pct": -0.048745444220510414,
+        "warmup_runs": 25,
+        "timed_iterations": 200,
+        "threads": "default"
+      },
+      "onnx_int8": {
+        "mean_latency_ms": 320.1914267299867,
+        "median_latency_ms": 310.1207689999228,
+        "p95_latency_ms": 376.65140914991747,
+        "p99_latency_ms": 407.03905992001637,
+        "throughput_fps": 3.123131715963423,
+        "file_size_mb": 27.68812370300293,
+        "size_reduction_pct": 74.32360655158652,
+        "warmup_runs": 25,
+        "timed_iterations": 200,
+        "threads": "default"
+      },
+      "onnx_web_hybrid": {
+        "mean_latency_ms": 65.31214220499578,
+        "median_latency_ms": 62.18709449990456,
+        "p95_latency_ms": 101.230816849943,
+        "p99_latency_ms": 135.26061138020378,
+        "throughput_fps": 15.311088661910544,
+        "file_size_mb": 33.967745780944824,
+        "size_reduction_pct": 68.5002416710297,
+        "warmup_runs": 25,
+        "timed_iterations": 200,
+        "threads": "default"
+      }
+    }
+  },
+  "parity_and_accuracy": {
+    "plantdoc_test": {
+      "pytorch_fp32": {
+        "n_samples": 236,
+        "marginal_top1_acc": 0.673728813559322,
+        "joint_top1_acc": 0.673728813559322,
+        "joint_macro_f1": 0.6675590631386986,
+        "crop_top1_acc": 0.864406779661017,
+        "max_abs_diff_disease_logits": 0.0,
+        "mean_abs_diff_disease_logits": 0.0,
+        "max_abs_diff_crop_logits": 0.0,
+        "min_cosine_sim_disease_logits": 0.9999998807907104,
+        "mean_cosine_sim_disease_logits": 1.0,
+        "top1_agreement_joint_vs_fp32": 1.0,
+        "top1_agreement_marginal_vs_fp32": 1.0
+      },
+      "onnx_fp32": {
+        "n_samples": 236,
+        "marginal_top1_acc": 0.673728813559322,
+        "joint_top1_acc": 0.673728813559322,
+        "joint_macro_f1": 0.6675590631386986,
+        "crop_top1_acc": 0.864406779661017,
+        "max_abs_diff_disease_logits": 0.00010919570922851562,
+        "mean_abs_diff_disease_logits": 3.7128711483092047e-06,
+        "max_abs_diff_crop_logits": 0.00015544891357421875,
+        "min_cosine_sim_disease_logits": 0.9999997615814209,
+        "mean_cosine_sim_disease_logits": 1.0,
+        "top1_agreement_joint_vs_fp32": 1.0,
+        "top1_agreement_marginal_vs_fp32": 1.0,
+        "max_abs_diff_saliency_mask": 3.4570693969726562e-06
+      },
+      "onnx_int8": {
+        "n_samples": 236,
+        "marginal_top1_acc": 0.673728813559322,
+        "joint_top1_acc": 0.673728813559322,
+        "joint_macro_f1": 0.6687738003183481,
+        "crop_top1_acc": 0.864406779661017,
+        "max_abs_diff_disease_logits": 1.0933380126953125,
+        "mean_abs_diff_disease_logits": 0.13666033744812012,
+        "max_abs_diff_crop_logits": 1.4971189498901367,
+        "min_cosine_sim_disease_logits": 0.9631309509277344,
+        "mean_cosine_sim_disease_logits": 0.9961153268814087,
+        "top1_agreement_joint_vs_fp32": 0.9915254237288136,
+        "top1_agreement_marginal_vs_fp32": 0.9830508474576272,
+        "max_abs_diff_saliency_mask": 0.09774613380432129
+      },
+      "onnx_web_hybrid": {
+        "n_samples": 236,
+        "marginal_top1_acc": 0.6779661016949152,
+        "joint_top1_acc": 0.6779661016949152,
+        "joint_macro_f1": 0.672175724618105,
+        "crop_top1_acc": 0.864406779661017,
+        "max_abs_diff_disease_logits": 0.7278976440429688,
+        "mean_abs_diff_disease_logits": 0.1296025514602661,
+        "max_abs_diff_crop_logits": 1.0385339260101318,
+        "min_cosine_sim_disease_logits": 0.9791964888572693,
+        "mean_cosine_sim_disease_logits": 0.997044563293457,
+        "top1_agreement_joint_vs_fp32": 0.9957627118644068,
+        "top1_agreement_marginal_vs_fp32": 0.9957627118644068,
+        "max_abs_diff_saliency_mask": 0.025131404399871826
+      }
+    },
+    "plantvillage_test_stratified_380": {
+      "pytorch_fp32": {
+        "n_samples": 380,
+        "marginal_top1_acc": 0.9947368421052631,
+        "joint_top1_acc": 0.9947368421052631,
+        "joint_macro_f1": 0.9947236512333465,
+        "crop_top1_acc": 1.0,
+        "max_abs_diff_disease_logits": 0.0,
+        "mean_abs_diff_disease_logits": 0.0,
+        "max_abs_diff_crop_logits": 0.0,
+        "min_cosine_sim_disease_logits": 0.9999998807907104,
+        "mean_cosine_sim_disease_logits": 1.0,
+        "top1_agreement_joint_vs_fp32": 1.0,
+        "top1_agreement_marginal_vs_fp32": 1.0
+      },
+      "onnx_fp32": {
+        "n_samples": 380,
+        "marginal_top1_acc": 0.9947368421052631,
+        "joint_top1_acc": 0.9947368421052631,
+        "joint_macro_f1": 0.9947236512333465,
+        "crop_top1_acc": 1.0,
+        "max_abs_diff_disease_logits": 3.790855407714844e-05,
+        "mean_abs_diff_disease_logits": 1.734887973725563e-06,
+        "max_abs_diff_crop_logits": 3.814697265625e-05,
+        "min_cosine_sim_disease_logits": 0.9999997019767761,
+        "mean_cosine_sim_disease_logits": 1.0,
+        "top1_agreement_joint_vs_fp32": 1.0,
+        "top1_agreement_marginal_vs_fp32": 1.0,
+        "max_abs_diff_saliency_mask": 3.635883331298828e-06
+      },
+      "onnx_int8": {
+        "n_samples": 380,
+        "marginal_top1_acc": 0.9921052631578947,
+        "joint_top1_acc": 0.9921052631578947,
+        "joint_macro_f1": 0.9920854768500198,
+        "crop_top1_acc": 0.9973684210526316,
+        "max_abs_diff_disease_logits": 0.8258944749832153,
+        "mean_abs_diff_disease_logits": 0.09148690104484558,
+        "max_abs_diff_crop_logits": 1.159815788269043,
+        "min_cosine_sim_disease_logits": 0.9899581074714661,
+        "mean_cosine_sim_disease_logits": 0.9976575374603271,
+        "top1_agreement_joint_vs_fp32": 0.9973684210526316,
+        "top1_agreement_marginal_vs_fp32": 0.9973684210526316,
+        "max_abs_diff_saliency_mask": 0.1009986400604248
+      },
+      "onnx_web_hybrid": {
+        "n_samples": 380,
+        "marginal_top1_acc": 0.9947368421052631,
+        "joint_top1_acc": 0.9947368421052631,
+        "joint_macro_f1": 0.9947236512333465,
+        "crop_top1_acc": 1.0,
+        "max_abs_diff_disease_logits": 0.5835248231887817,
+        "mean_abs_diff_disease_logits": 0.09002572298049927,
+        "max_abs_diff_crop_logits": 0.9089832305908203,
+        "min_cosine_sim_disease_logits": 0.9930160045623779,
+        "mean_cosine_sim_disease_logits": 0.9979526996612549,
+        "top1_agreement_joint_vs_fp32": 1.0,
+        "top1_agreement_marginal_vs_fp32": 1.0,
+        "max_abs_diff_saliency_mask": 0.027249187231063843
+      }
+    }
+  },
+  "hf_static_space_assets": {
+    "reports_calibration_config_exists": true,
+    "reports_calibration_config_path": "reports/unified_extended/calibration_config.json",
+    "src_taxonomy_bundle_exists": true,
+    "src_taxonomy_bundle_path": "src/plant_disease/taxonomy_bundle.json",
+    "hf_static_space_dir_exists": true,
+    "hf_static_space_has_calibration_config": true,
+    "hf_static_space_has_taxonomy_bundle": true,
+    "calibrated_values": {
+      "temperature": 1.1085022928057986,
+      "crop_temperature": 1.432203040071821,
+      "q_hat": 0.9997717598650574,
+      "energy_threshold": -6.269865916713212
+    }
+  }
+}

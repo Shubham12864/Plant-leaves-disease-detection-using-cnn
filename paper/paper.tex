@@ -1,5 +1,4 @@
 \documentclass[conference]{IEEEtran}
-\IEEEoverridecommandlockouts
 
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
@@ -8,286 +7,296 @@
 \usepackage{xcolor}
 \usepackage{booktabs}
 \usepackage{tabularx}
-% \usepackage[colorlinks=true,allcolors=black]{hyperref} % Disabled to eliminate PDF viewer citation/figure link boxes per IEEE camera-ready guidelines
-\usepackage{url}
+\usepackage{xurl}
 \usepackage{balance}
 
-\graphicspath{{../thesis/figures/}{thesis/figures/}}
-
-\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
-    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\graphicspath{{figures/}}
 
 \begin{document}
 
 \title{Plant Leaf Disease Detection Using CNN}
 
 \author{
-\IEEEauthorblockN{Shubham Kumar\IEEEauthorrefmark{1}, Ujjwal Pratap Singh\IEEEauthorrefmark{2}, Vivek Kumar Prajapati\IEEEauthorrefmark{3}, Shubham Kumar\IEEEauthorrefmark{4}, and Harendra Singh\IEEEauthorrefmark{5}}
-\IEEEauthorblockA{Department of Computer Science and Engineering, IILM University, Greater Noida, Uttar Pradesh, India}
-\IEEEauthorblockA{Email: \IEEEauthorrefmark{1}shubham1.kumar.cs27@iilm.edu,
+\IEEEauthorblockN{
+Shubham Kumar\IEEEauthorrefmark{1},
+Ujjwal Pratap Singh\IEEEauthorrefmark{2},
+Vivek Kumar Prajapati\IEEEauthorrefmark{3},
+Shubham Kumar\IEEEauthorrefmark{4},
+and Harendra Singh\IEEEauthorrefmark{5}}
+\IEEEauthorblockA{School of Computer Science and Engineering, IILM University, Greater Noida, Uttar Pradesh, India\\
+Email: \IEEEauthorrefmark{1}shubham1.kumar.cs27@iilm.edu,
 \IEEEauthorrefmark{2}ujjwal.singh.cs27@iilm.edu,
-\IEEEauthorrefmark{3}vivek.prajapati.cs27@iilm.edu}
-\IEEEauthorblockA{\IEEEauthorrefmark{4}kumar.shubham.cs27@iilm.edu,
+\IEEEauthorrefmark{3}vivek.prajapati.cs27@iilm.edu,\\
+\IEEEauthorrefmark{4}kumar.shubham.cs27@iilm.edu,
 \IEEEauthorrefmark{5}harendra.singh@iilm.edu}
 }
 
 \maketitle
 
 \begin{abstract}
-Crop diseases are a major threat to food security, but their rapid identification remains difficult in many parts of the world due to the lack of the necessary infrastructure. In laboratory experiments, deep models achieve 99.28\% accuracy on PlantVillage, but their performance decreases to 20.85\% when evaluated on field photographs from PlantDoc. To examine this effect, 298 test leaves were evaluated by exchanging their background scenes with independent image donors. In these donor trials, changing the background altered the predicted disease in 21.81\% of tests, while synthetic background augmentations improved accuracy by only 1.24 percentage points ($p>0.05$). We present a streamlined architecture called Gated ConvNeXt-V2 for agricultural field diagnosis. The architecture embeds a differentiable spatial gate inside Stage 2, dampening 81.8\% of non-foliar feature responses. Multi-task prediction heads enforce botanical consistency across 14 crop families and 38 diseases, while conformal prediction provides 95\% coverage guarantees. Using a combined benchmark of 6,195 images of diseased and healthy crop leaves collected under field conditions, we train a deep convolutional network achieving 85.59\% top-1 disease accuracy (+64.74\,pp over baseline EfficientNet-B0), 91.04\% crop family accuracy, and 93.83\% taxonomic consistency. Finally, dynamic INT8 quantization compresses the network to 27.69\,MB, enabling in-browser WebAssembly execution in 73.7\,ms on mobile devices.
+Convolutional neural networks routinely exceed 99\% accuracy on studio datasets such as PlantVillage, yet zero-shot accuracy drops to 20.85\% (five-seed mean; 17.37\% on the published checkpoint) for EfficientNet-B0 and 30.08\% for ConvNeXt-Tiny on unstructured field photographs from PlantDoc. Causal donor-swap trials ($n=298$) confirm that changing backgrounds alone shifts predictions in 21.81\% of tests, whereas cut-paste background compositing yields an insignificant +1.24\,pp field macro-F1 change ($p=0.50$). Rather than chaining external object detectors, we embed a $3\times 3$-to-$1\times 1$ spatial attenuation gate ($\alpha=0.10$) inside Stage~2 of a ConvNeXt-V2 GRN architecture (\texttt{UnifiedGatedPlantCNN}, 28.25M parameters), paired with hierarchical conditioning across 14 crop categories in 8 botanical families and 38 pathology classes, zero-leakage split conformal calibration, and CIFAR-100 outlier-exposed Helmholtz free energy scoring. Under a strictly zero-leakage protocol (61 contaminated PlantDoc images quarantined; \texttt{PlantDoc-Val} $n=342$ and \texttt{PlantDoc-Calib} $n=342$ disjoint from blind test splits), the unified model retains 99.37\% joint accuracy (99.19\% macro-F1) on blind PlantVillage/test ($n=10{,}709$, 38 classes) while reaching 68.22\% joint accuracy (95\% CI $[62.29\%, 74.15\%]$), 67.95\% macro-F1, 85.17\% crop accuracy, and 98.73\% taxonomic consistency on blind PlantDoc/test ($n=236$, 27 present classes), cutting out-of-mapping predictions from 25.42\% to 0.42\%. Temperature-scaled APS ($\alpha=0.05$) achieves 98.73\% empirical coverage on PlantDoc/test (mean set size 12.60; RAPS narrows sets to 5.84 at 92.80\% coverage), free-energy OOD scoring achieves 0.9860 macro AUROC across 38,912 held-out OOD images, and a 33.97\,MB Web-Hybrid ONNX graph runs at 65.31\,ms multithread CPU (15.31\,FPS) with 99.58\% PlantDoc/test top-1 parity.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Conformal prediction, ConvNeXt-V2, domain shift, edge AI, out-of-distribution detection, plant disease diagnosis, spatial saliency gating.
+Conformal prediction, ConvNeXt-V2, domain shift, edge deployment, out-of-distribution detection, plant disease classification, spatial attention gating.
 \end{IEEEkeywords}
 
 \section{Introduction}
-Foliar crop infections cause severe yield losses and economic hardship for farming communities across developing agricultural regions. Over the past decade, deep convolutional neural networks (CNNs) and vision transformers (ViTs) evaluated on curated datasets such as PlantVillage~\cite{mohanty2016using, ferentinos2018deep} have reached classification accuracies exceeding 99\%. These laboratory results led to widespread claims that automated leaf pathology diagnosis is essentially solved.
+Foliar pathogens erode crop yields long before manual field scouting reaches smallholder plots. Vision models trained on plain-background collections such as PlantVillage~\cite{hughes2015plantvillage, mohanty2016using, ferentinos2018deep} consistently clear 99\% accuracy on held-out studio splits. Move those exact weights outdoors onto PlantDoc~\cite{singh2020plantdoc}, and classification accuracy falls to 17.37\%--30.08\%~\cite{barbedo2018factors}. Soil patches, harsh shadows, overlapping canopy leaves, glare, and farmers' hands introduce visual statistics absent during studio imaging. Standard convolutional layers absorb these background correlations as discriminative cues rather than isolating lesion tissue~\cite{geirhos2020shortcut}.
 
-In real agronomic environments, however, field evaluations reveal a steep performance gap. When weights trained on clean laboratory leaves are tested on wild outdoor photographs from PlantDoc~\cite{singh2019plantdoc}, classification accuracy drops from 99.28\% to 20.85\%~\cite{barbedo2018factors}. Real field photographs contain irregular visual elements: patchy soil, strong cast shadows, overlapping foliage, weed growth, ambient glare, and farmers' hands holding the stem. Under these conditions, standard convolutional classifiers inadvertently learn spurious correlations between background clutter and specific disease labels, failing when presented with unfamiliar field backdrops~\cite{geirhos2020shortcut}.
+Existing remedies follow two directions with clear practical liabilities. First, two-stage pipelines prepend an external detector such as YOLO~\cite{redmon2016you} to crop leaves before classification. That split design demands bounding-box annotations, adds extra weights, and propagates detector misses; as Section~\ref{sec:causal} shows, cropping raw studio-trained features alone yields minimal relief outdoors. Second, compositing segmented cutouts onto scenic images leaves boundary artifacts that models memorize without adapting internal filters. Worse yet, uncalibrated softmax classifiers emit overconfident mistakes outdoors~\cite{guo2017calibration}, inflating Expected Calibration Error (ECE) above 0.57 on PlantDoc and breaking confidence rejection.
 
-Existing engineering approaches to this problem generally take two forms:
-\begin{enumerate}
-    \item \textbf{Two-Stage Detection Pipelines:} An external object detector (such as YOLO~\cite{redmon2016you} or Faster R-CNN) crops individual leaf regions before passing them to a downstream classifier. While effective, chaining two separate deep networks roughly doubles inference latency, introduces cascading errors when the detector misses a leaf, and requires thousands of costly, manually annotated bounding boxes.
-    \item \textbf{Synthetic Background Augmentation:} Segmented leaf cutouts are digitally pasted onto random non-agricultural backdrops. However, synthetic borders introduce high-frequency boundary artifacts that networks exploit without learning invariant lesion features.
-\end{enumerate}
+We first measure how strongly scenes steer model decisions, then resolve the problem inside one end-to-end convolutional network. Controlled donor swaps across 298 validation leaves establish that while foliar tissue accounts for 50.34\% of donor shifts, background pixels independently flip 21.81\% of decisions. We avoid secondary detectors by embedding a learnable spatial attention gate~\cite{woo2018cbam, oktay2018attention} inside Stage~2 of a ConvNeXt-V2 GRN backbone~\cite{woo2023convnext}, coupling 14 crop categories across 8 botanical families with 38 disease classes, and evaluating zero-leakage split conformal prediction~\cite{vovk2005algorithmic, romano2020classification, angelopoulos2021uncertainty, angelopoulos2021gentle}, energy-based OOD detection~\cite{liu2020energy, hendrycks2019oe}, and edge ONNX runtimes.
 
-Compounding this issue, deep networks output severe overconfidence on out-of-domain imagery~\cite{guo2017calibration}. When shown non-crop objects or unfamiliar weeds, standard softmax estimators regularly output confidence scores above 95\% on incorrect categories, making simple thresholding unreliable for agricultural decision support.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_arch_ieee.pdf}
+\caption{Architecture of \texttt{UnifiedGatedPlantCNN} (28.25M parameters). Stage-2 features $f_2(x)\in\mathbb{R}^{384\times 14\times 14}$ pass through an internal spatial saliency branch producing continuous masks $M(x)\in[0,1]^{1\times 14\times 14}$ that attenuate background clutter with residual floor $\alpha=0.10$ ($\bar{M}=0.352$ on PlantDoc/test, $0.355$ on PlantVillage/test). Global pooled features $\bar{z}\in\mathbb{R}^{768}$ drive coupled crop (14 categories across 8 botanical families) and pathology (38 classes) heads prior to Bayesian conditioning, split conformal sizing, and Helmholtz energy evaluation.}
+\label{fig:arch-diagram}
+\end{figure*}
+
+\section{Causal Analysis of Field Degradation}\label{sec:causal}
+Benchmarking four baseline models under one frozen PlantVillage training protocol (\texttt{protocol\_v2}) reveals severe outdoor fragility. Specifically, SmallCNN, ResNet18~\cite{he2016deep}, EfficientNet-B0~\cite{tan2019efficientnet}, and ConvNeXt-Tiny~\cite{liu2022convnext} achieve 0.9160 to 0.9895 validation macro-F1 indoors ($n=6{,}544$), with the published EfficientNet-B0 checkpoint reaching 99.51\% accuracy (95\% CI $[99.37\%, 99.64\%]$, 0.9931 macro-F1, ECE 0.0022) across all 10,709 PlantVillage test leaves. Yet zero-shot transfer onto the 236-image mapped PlantDoc test split (27 present classes) collapses multi-seed accuracy to 20.85\% ($\pm 2.96\%$) for EfficientNet-B0 (17.37\% on the published checkpoint, $-81.92$\,pp mean per-class recall across all 27 classes) and 30.08\% ($\pm 3.81\%$) for ConvNeXt-Tiny. Lab ranking order is preserved outdoors, but lab differences understate field gaps by $19\times$ to $28\times$. Prepending a YOLO11 leaf detector brings no systematic rescue: EfficientNet-B0 shifts from 17.37\% to 18.22\% (+0.85\,pp), while ConvNeXt-Tiny drops from 26.27\% to 22.88\% ($-3.39$\,pp). Post-hoc Grad-CAM overlays~\cite{selvaraju2017grad} yield just $1.20\times$ foreground mass enrichment over background area (mean mask mass 0.735 over 0.613 leaf area), motivating causal intervention.
+
+\subsection{Bidirectional Donor-Swap Intervention}
+Heatmaps show where gradients land, not what causes a prediction. To quantify causality, we constructed pixel crossover pairs across 298 PlantVillage validation leaves using HSV foliage segmentation masks. Pairing each host image with a cross-class donor tests three edits: \emph{Leaf Swap ($x_{\text{leaf}}$)} transplants only donor leaf pixels into the host mask; \emph{Background Swap ($x_{\text{bg}}$)} keeps the host leaf intact while importing donor surroundings; and \emph{Same-Class Control ($x_{\text{same}}$)} splices a matching-class donor to isolate composite edge artifacts.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.48\textwidth]{fig_crop_confusion.png}
-\caption{Cross-crop validation matrix of the Unified Gated ConvNeXt-V2 across 14 botanical families, demonstrating sharp diagonal separation and botanical isolation under natural field noise.}
-\label{fig:crop-matrix}
-\end{figure}
-
-In this paper, we analyze the underlying cause of this agricultural domain gap and present an integrated single-stage solution. Specifically:
-\begin{itemize}
-    \item We isolate background reliance through a controlled donor-swap experiment ($n=298$), showing that background features alone drive 21.81\% of label switches (over eight times chance level). We also show that naive synthetic background pasting yields an insignificant improvement (+1.24 pp, $p > 0.05$).
-    \item We present the Unified Gated ConvNeXt-V2 architecture, combining Global Response Normalization (GRN)~\cite{woo2023convnext}, an internal Stage-2 spatial attention gate ($M(x) = \sigma(W_g * f_2(x))$)~\cite{selvaraju2017grad}, and hierarchical botanical conditioning. The gate stabilizes at $M(x) = 0.182$, filtering 81.8\% of non-leaf background activations without bounding-box labels.
-    \item We introduce split conformal prediction~\cite{vovk2005algorithmic, angelopoulos2021gentle} to provide finite-sample coverage guarantees ($\ge 95\%$, reaching 96.61\% empirical field coverage), paired with a Helmholtz free energy head ($E(x) < -3.50$)~\cite{liu2020energy} to reject non-leaf inputs.
-    \item We evaluate the architecture on an extended field corpus of 6,195 images across 14 crop families, achieving \textbf{85.59\%} top-1 disease accuracy (+64.74 pp over EfficientNet-B0) and \textbf{93.83\%} taxonomic consistency. The model compresses to a 27.69 MB dynamic INT8 ONNX graph (74.33\% reduction) that runs client-side in edge web browsers via WebAssembly.
-\end{itemize}
-
-\section{Causal Analysis of Domain Shift}
-To determine why laboratory-trained classifiers struggle in the field, we tested whether failure stems from general illumination changes or direct reliance on background contextual cues.
-
-\subsection{Bidirectional Swap Intervention Experiment}
-We implemented a controlled donor-swap intervention protocol (\path{scripts/swap_localisation_test.py}). For each test image $x$, we generated synthetic pairs using donor leaves from distinct disease classes:
-\begin{itemize}
-    \item \textbf{Leaf Swap ($x_{\text{leaf}}$):} The original background is kept, while the foreground leaf is replaced by a donor leaf.
-    \item \textbf{Background Swap ($x_{\text{bg}}$):} The original leaf is retained, but the background scene is swapped with a donor background.
-    \item \textbf{Same-Class Control ($x_{\text{same}}$):} Splicing donor segments from the same class to quantify edge artifact disruption caused by segmentation seams alone.
-\end{itemize}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.46\textwidth]{fig_swap.png}
-\caption{Adoption rates in the causal swap experiment ($n=298$). While leaf features dominate ($50.34\%$), background swapping alone moves predictions $21.81\%$ of the time (against $2.63\%$ chance), demonstrating severe contextual entanglement.}
+\includegraphics[width=\columnwidth]{fig_swap_ieee.pdf}
+\caption{Donor-class adoption rates over 298 crossover swaps with 95\% bootstrap confidence intervals. Foreground leaves steer half the shifts (50.34\%), while swapping non-leaf scenery moves 21.81\% of labels.}
 \label{fig:swap-plot}
 \end{figure}
 
-Table~\ref{tab:swap-results} reports the adoption rate (the frequency with which the model alters its prediction to match the donor's category) evaluated across 298 validation images.
+Table~\ref{tab:swap-results} and Fig.~\ref{fig:swap-plot} report how often EfficientNet-B0 switches to the donor's label. Seam edits from the same class flip only 4.36\% of predictions, proving boundary artifacts play a minor role. Transplanting leaves drives 50.34\% adoption. Crucially, swapping non-leaf scenery alone shifts 21.81\% of calls---over eightfold above the 2.63\% random 38-class baseline. Replacing PlantVillage backgrounds ($n=400$) with flat grey drops accuracy by 56.50\,pp (99.75\% to 43.25\%). Baseline CNNs clearly entangle foliar symptoms with background context.
 
 \begin{table}[t]
 \centering
-\caption{Causal Intervention Results ($n=298$ Images)}
+\caption{Causal Donor-Swap Adoption Rates ($n=298$ Leaves)}
 \label{tab:swap-results}
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lccc@{}}
 \toprule
-\textbf{Intervention} & \textbf{Adoption} & \textbf{95\% CI} & \textbf{Interpretation} \\
+\textbf{Condition} & \textbf{Adoption} & \textbf{95\% CI} & \textbf{Mechanism} \\
 \midrule
-Random Chance & 0.0263 & --- & Baseline ($1/38$) \\
-Same-Class Control & 0.0436 & [0.023, 0.067] & Artifact seam \\
-Leaf Swap ($x_{\text{leaf}}$) & \textbf{0.5034} & [0.446, 0.557] & Foreground signal \\
-Background Swap ($x_{\text{bg}}$) & \textbf{0.2181} & [0.171, 0.268] & Contextual signal \\
+Chance Floor & 0.0263 & --- & Uniform ($1/38$) \\
+Same-Class Control & 0.0436 & [0.023, 0.067] & Seam artifact \\
+Background Swap ($x_{\text{bg}}$) & 0.2181 & [0.171, 0.268] & Scene shortcut \\
+Leaf Swap ($x_{\text{leaf}}$) & \textbf{0.5034} & [0.446, 0.557] & Foliar signal \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The background adoption rate reached 21.81\%, more than eight times random chance (2.63\%). This indicates that standard classifiers memorize background cues as discriminatory evidence.
+\subsection{Cut-Paste Augmentation and Confidence Miscalibration}
+We next tested whether synthetic background compositing fixes this bias across three paired training seeds ($42, 43, 44$). Standard EfficientNet-B0 averaged 0.2232 field macro-F1 on PlantDoc (0.2331, 0.2130, 0.2235), whereas compositing leaves onto natural outdoor backdrops scored 0.2356 (0.2287, 0.2451, 0.2330). That +1.24\,pp shift is statistically indistinguishable from zero (95\% CI $[-3.32, +5.80]$\,pp, sign test $p=0.50$) while costing 0.87\,pp in-domain macro-F1. Cut-and-paste augmentation leaves 98.4\% of the field gap unresolved.
 
-\subsection{Evaluation of Naive Background Augmentation}
-To test whether synthetic background replacement solves this vulnerability, we conducted a paired multi-seed benchmark (3 seeds per condition) under a fixed training protocol. The baseline model achieved a field macro-F1 of 0.2232 (seeds: 0.2331, 0.2130, 0.2235). With synthetic background augmentation, the score rose to 0.2356 (seeds: 0.2287, 0.2451, 0.2330). The resulting paired gain was only +1.24 pp (95\% CI: [$-3.32, +5.80$], $p > 0.05$), recovering less than 1.6\% of the overall field gap. This indicates that naive cut-and-paste augmentation is insufficient; background suppression must be built directly into the network architecture.
-
-\section{Proposed Architecture}
-To avoid the latency and annotation burden of two-stage object detectors, we formulate the \textbf{Unified Gated ConvNeXt-V2} architecture (Fig.~\ref{fig:arch-diagram}).
+Fig.~\ref{fig:dual-hist}(a) shows why simple softmax thresholds fail to guard field deployments. On PlantDoc/test ($n=236$), the published EfficientNet-B0 checkpoint exhibits 75.22\% mean confidence at 17.37\% accuracy (ECE $=0.5784$, and 29.2\% accuracy at 98.6\% confidence in the $[0.95, 1.00]$ bin). Dropping the bottom 10\% of predictions by confidence nudges field accuracy from 17.37\% to 17.45\% (+0.08\,pp). Furthermore, 25.42\% of baseline predictions land on the 10 PlantVillage-only classes absent from PlantDoc.
 
 \begin{figure*}[t]
 \centering
-\fbox{\parbox{0.96\textwidth}{
-\centering
-\vspace{0.2cm}
-\textbf{[Input Image $x \in \mathbb{R}^{3 \times 224 \times 224}$]} $\longrightarrow$ \textbf{[ConvNeXt-V2 Stem \& Stage 1]} $\longrightarrow$ \textbf{[Stage 2 Features $f_2(x) \in \mathbb{R}^{28 \times 28 \times 128}$]}\\
-\vspace{0.2cm}
-$\Big\downarrow$ \hspace{6.8cm} $\Big\downarrow$ \emph{(Hadamard Product)}\\
-\textbf{[Saliency Branch: $1 \times 1$ Conv $\to$ Sigmoid $\to$ $M(x) \in [0,1]^{28 \times 28 \times 1}$]} $\longrightarrow \odot \longrightarrow$ \textbf{[Modulated Features $\tilde{f}_2(x)$]}\\
-\vspace{0.2cm}
-$\Big\downarrow$\\
-\textbf{[Stages 3 \& 4 + Global Response Normalization (GRN)]} $\longrightarrow$ \textbf{[Global Average Pooling $\bar{z} \in \mathbb{R}^{512}$]}\\
-\vspace{0.2cm}
-$\swarrow$ \hspace{4cm} $\downarrow$ \hspace{4cm} $\searrow$\\
-\textbf{[Crop Family Head (14)]} \hspace{1cm} \textbf{[Pathology Head (38)]} \hspace{1cm} \textbf{[Helmholtz OOD Head]}\\
-$P(\text{crop} \mid x)$ \hspace{2.5cm} $P(\text{disease} \mid x)$ \hspace{2cm} $E(x) = -T \ln \sum e^{z_i/T}$\\
-\vspace{0.2cm}
-$\longrightarrow$ \textbf{Hierarchical Coupling:} $P_{\text{joint}}(d) = P(d \mid x) \cdot P(\text{crop}(d) \mid x)$ $\longrightarrow$ \textbf{Split Conformal Set} $\mathcal{C}(x)$
-\vspace{0.2cm}
-}}
-\caption{Architectural overview of the Unified Gated ConvNeXt-V2 network with autonomous stage-2 differentiable spatial gating, hierarchical botanical conditioning, and Helmholtz free energy out-of-distribution detection.}
-\label{fig:arch-diagram}
+\includegraphics[width=\textwidth]{fig_histograms_ieee.pdf}
+\caption{Calibration and conformal diagnostics on blind PlantDoc/test ($n=236$). (a) Stacked confidence histogram for baseline EfficientNet-B0: mean confidence is 0.752 at 17.37\% accuracy (ECE $=0.5784$). (b) Zero-leakage split conformal coverage versus target $(1-\alpha)$ across $\alpha\in\{0.20, 0.10, 0.05\}$ for APS, RAPS, and THR calibrated strictly on \texttt{PlantDoc-Calib} ($n=342$).}
+\label{fig:dual-hist}
 \end{figure*}
 
-\subsection{ConvNeXt-V2 with Global Response Normalization}
-The backbone uses ConvNeXt-V2 blocks with Global Response Normalization (GRN)~\cite{woo2023convnext}. GRN computes spatial $L_2$-norms across channels to adjust feature contrast:
-\begin{equation}
-\mathcal{G}(x)_c = x_c \cdot \left( \frac{\|x_c\|_2}{\frac{1}{C}\sum_{j=1}^C \|x_j\|_2 + \epsilon} \right) + x_c
-\end{equation}
-This normalization prevents feature saturation on uniform background textures while enhancing contrast along necrotic lesion edges.
+\section{Unified Gated ConvNeXt-V2 Architecture}
+To suppress outdoor clutter internally without box supervision or external detectors, we unify spatial attention gating, GRN feature modulation, and botanical conditioning inside \texttt{UnifiedGatedPlantCNN} (28,250,165 parameters, Fig.~\ref{fig:arch-diagram}).
 
-\subsection{Differentiable Stage-2 Spatial Saliency Gating}
-Rather than relying on separate bounding boxes, we place a spatial gating branch directly on the Stage-2 feature map $f_2(x) \in \mathbb{R}^{H_2 \times W_2 \times C_2}$:
+\subsection{Backbone and Global Response Normalization}
+A four-stage ConvNeXt-V2 stem and inverted bottleneck hierarchy (depths $3, 3, 9, 3$; channel widths $96, 192, 384, 768$) adopts Global Response Normalization (GRN)~\cite{woo2023convnext} over activation tensor $x \in \mathbb{R}^{H\times W\times C}$:
 \begin{equation}
-M(x) = \sigma(W_g * f_2(x)) \in [0, 1]^{H_2 \times W_2 \times 1}
+\mathcal{G}(x)_c = \gamma_c \cdot x_c \cdot \left( \frac{\|x_c\|_2}{\frac{1}{C}\sum_{j=1}^C \|x_j\|_2 + \epsilon} \right) + \beta_c + x_c
 \end{equation}
-where $W_g$ denotes a learnable $1 \times 1$ convolution kernel and $\sigma(\cdot)$ is the sigmoid function. Features are modulated via spatial Hadamard broadcasting:
-\begin{equation}
-\tilde{f}_2(x) = f_2(x) \odot M(x)
-\end{equation}
-To prevent the gate from remaining fully open, we apply an $L_1$ sparsity loss:
-\begin{equation}
-\mathcal{L}_{\text{saliency}} = \frac{1}{H_2 W_2} \sum_{u=1}^{H_2} \sum_{v=1}^{W_2} M(x)_{u,v}
-\end{equation}
-At convergence, mean gate activation reaches $M(x) = 0.182$, indicating that the model autonomously dampens 81.8\% of non-leaf background activations without manual bounding-box supervision.
+Large $7\times 7$ depthwise kernels capture foliar lesion geometry while spatial $L_2$ channel competition sharpens localized symptoms across 14 crop categories spanning 8 botanical families: Cucurbitaceae (squash), Ericaceae (blueberry), Fabaceae (soybean), Poaceae (corn/maize), Rosaceae (apple, cherry, peach, raspberry, strawberry), Rutaceae (orange), Solanaceae (bell pepper, potato, tomato), and Vitaceae (grape). Across the 38 classes, pathogens span Oomycete Stramenopiles (\emph{Phytophthora infestans} in potato and tomato late blight), Ascomycota and Basidiomycota true fungi (\emph{Venturia inaequalis} in apple scab, \emph{Gymnosporangium juniperi-virginianae} in cedar apple rust, \emph{Alternaria solani} in early blight, \emph{Puccinia sorghi} in corn common rust), Gammaproteobacteria/Alphaproteobacteria bacteria (\emph{Xanthomonas} spp.\ in bacterial spot, \emph{Candidatus} Liberibacter asiaticus in citrus huanglongbing), plant viruses (Tomato Yellow Leaf Curl Virus and Tomato Mosaic Virus), and arachnid mites (\emph{Tetranychus urticae} two-spotted spider mite).
 
-\subsection{Hierarchical Botanical Conditioning}
-Standard models treat plant pathology as a flat 38-class categorical task, which can produce botanically impossible outputs like diagnosing apple scab on a tomato leaf. We address this using a dual-head projection design:
-\begin{enumerate}
-    \item \textbf{Crop Family Head ($z_{\text{crop}} \in \mathbb{R}^{14}$):} Classifies the host botanical species (e.g., Solanaceae, Rosaceae).
-    \item \textbf{Disease Pathology Head ($z_{\text{disease}} \in \mathbb{R}^{38}$):} Predicts specific lesion manifestations.
-\end{enumerate}
-At inference, joint probabilities are evaluated through biological Bayes conditioning:
+\subsection{Stage-2 Spatial Attenuation Gate}
+Following spatial attention gating principles~\cite{woo2018cbam, oktay2018attention}, an internal gating branch operates directly on Stage-2 feature maps $f_2(x) \in \mathbb{R}^{384\times 14\times 14}$. A $3\times 3$ convolution shrinks depth to 96 channels, passes through single-group GroupNorm ($\mathrm{GN}$) and GELU, and maps to a scalar spatial mask $M(x)$ via $1\times 1$ projection (initialized with bias $2.0$ to prevent early gradient starvation) and sigmoid $\sigma(\cdot)$:
 \begin{equation}
-P_{\text{joint}}(d) = P(d \mid x) \cdot P(\text{crop}(d) \mid x)
+M(x) = \sigma\!\big( W_2 * \mathrm{GELU}(\mathrm{GN}(W_1 * f_2(x))) \big) \in [0, 1]^{1\times 14\times 14}
 \end{equation}
-where $\text{crop}(d)$ maps each disease class to its parent botanical family, enforcing biological validity across all output probabilities.
+Soft attenuation with residual floor $\alpha = 0.10$ permits up to 90\% clutter suppression:
+\begin{equation}
+\tilde{f}_2(x) = f_2(x) \odot \big(\alpha + (1-\alpha) M(x)\big)
+\end{equation}
+A target sparsity and non-collapse regularizer constrains $\bar{M}=\frac{1}{H_2 W_2}\sum_{u,v} M(x)_{u,v}$ near $0.35$:
+\begin{equation}
+\mathcal{L}_{\text{mask}} = |\bar{M} - 0.35| + 0.25\,\max(0,\, 0.06 - \mathrm{std}(M))
+\end{equation}
+In the converged epoch-9 checkpoint, mean gate activation stabilizes at $\bar{M}=0.3479$ on \texttt{PlantDoc-Val} ($n=342$), $0.3516$ on \texttt{PlantDoc/test} ($\sim 64.8\%$ mean attenuation), and $0.3552$ on \texttt{PlantVillage/test} ($\sim 64.5\%$ mean attenuation).
 
-\subsection{Joint Optimization Objective}
-The network is trained end-to-end minimizing a multi-task composite loss:
+\subsection{Hierarchical Conditioning and Multi-Task Loss}
+Flat 38-class heads occasionally assign pathogens to incompatible plant hosts, such as assigning apple scab to tomato foliage. Following Stage~3 ($7\times 7\times 768$) and average pooling ($\bar{z}\in\mathbb{R}^{768}$), LayerNorm features predict 14 crop logits $z_c$, whose soft probabilities project through $W_p\in\mathbb{R}^{768\times 14}$ to condition the 38-class disease head:
 \begin{equation}
-\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{disease}} + 0.5 \mathcal{L}_{\text{crop}} + 0.1 \mathcal{L}_{\text{taxonomic}} + 0.05 \mathcal{L}_{\text{saliency}}
+\hat{z} = \mathrm{LN}(\bar{z}) + W_p\,\mathrm{softmax}(z_c)
 \end{equation}
-where $\mathcal{L}_{\text{taxonomic}} = D_{\text{KL}}(P(\text{crop} \mid x) \,\|\, \sum_{d \in \text{crop}} P(d \mid x))$ penalizes cross-head disagreement.
+At inference, temperature-scaled Bayesian coupling ($T_d=1.1085$, $T_c=1.4322$ fitted strictly on \texttt{PlantDoc-Val}) scales disease posteriors by parent crop confidence:
+\begin{equation}
+P_{\text{joint}}(d \mid x) = \frac{P_{T_d}(d \mid x)\cdot P_{T_c}(\text{crop}(d)\mid x)}{\sum_{k=1}^{38} P_{T_d}(k \mid x)\cdot P_{T_c}(\text{crop}(k)\mid x)}
+\end{equation}
+Joint training optimizes label-smoothed disease cross-entropy ($\text{ls}=0.05$), crop cross-entropy, marginal taxonomic KL consistency $D_{\text{KL}}(P_{\text{crop}}\,\|\,\sum_{d\in c} P_d)$, mask regularization, and an Outlier-Exposure (OE) energy margin loss~\cite{liu2020energy, hendrycks2019oe} ($m_{\text{in}}=-7.0$, $m_{\text{out}}=-2.0$) over 85 strictly non-plant CIFAR-100~\cite{krizhevsky2009cifar} classes (excluding 15 flora/produce classes):
+\begin{equation}
+\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{dis}} + 0.35\mathcal{L}_{\text{crop}} + 0.10 D_{\text{KL}} + 0.06\mathcal{L}_{\text{mask}} + 0.08\mathcal{L}_{\text{energy-OE}}
+\end{equation}
 
-\section{Safety \& Uncertainty Quantification}
+\section{Uncertainty Bounds and Energy Analysis}
 
-\subsection{Distribution-Free Split Conformal Prediction}
-Softmax probabilities are often poorly calibrated under distribution shift: baseline models exhibit an Expected Calibration Error (ECE) of 0.5808 on field photographs~\cite{guo2017calibration}. To provide rigorous safety bounds for agricultural use, we calibrate predictions using distribution-free Split Conformal Prediction~\cite{vovk2005algorithmic, angelopoulos2021gentle}.
+\subsection{Zero-Leakage Split Conformal Prediction}
+Single top-1 labels hide risk when early field lesions resemble multiple pathologies. We apply inductive split conformal prediction~\cite{vovk2005algorithmic, angelopoulos2021gentle} using Cumulative Adaptive Prediction Sets (APS)~\cite{romano2020classification}, Regularized APS (RAPS)~\cite{angelopoulos2021uncertainty}, and Thresholding (THR) over temperature-scaled $P_{\text{joint}}(d\mid x)$. Specifically, APS accumulates ranked class probabilities $s_i = \sum_{j=1}^{r(y_i)} P_{\text{joint}}(\pi_j(x_i)\mid x_i)$, RAPS adds a rank penalty $\lambda\max(0, j - k_{\text{reg}})$ tuned via 5-fold stratified cross-validation on \texttt{PlantDoc-Val} ($n=342$; deterministic $k_{\text{reg}}=1, \lambda=0.001$; randomized $k_{\text{reg}}=8, \lambda=0.05$), and quantiles $\hat{q}_{1-\alpha}$ are fitted strictly on disjoint \texttt{PlantDoc-Calib} ($n=342$):
+\begin{equation}
+\hat{q}_{1-\alpha} = \mathrm{Quantile}\!\left(\frac{\lceil (n+1)(1-\alpha)\rceil}{n}; \{s_1, \dots, s_n\}\right)
+\end{equation}
 
-Using a held-out calibration set of real-world field photographs $\{(x_i, y_i)\}_{i=1}^n$, non-conformity scores are defined as:
+Table~\ref{tab:conformal} and Fig.~\ref{fig:dual-hist}(b) summarize blind test performance at $\alpha=0.05$. On blind \texttt{PlantDoc/test} ($n=236$), deterministic APS ($\hat{q}_{0.95}=0.999772$) achieves \textbf{98.73\%} empirical coverage (95\% CI $[96.33\%, 99.57\%]$) with mean set size 12.60 (median 10.0, 100.0\% selective accuracy on singletons). RAPS narrows mean set size by 53.7\% to \textbf{5.84} (median 4.0) at 92.80\% coverage ($[88.77\%, 95.45\%]$), while randomized RAPS achieves 92.80\% coverage at 5.47 mean size (95.24\% singleton accuracy) and THR achieves 91.95\% coverage at 5.21 mean size (93.55\% singleton accuracy). On blind \texttt{PlantVillage/test} ($n=10{,}709$), APS achieves \textbf{99.99\%} coverage at 7.41 mean size and RAPS reaches 99.95\% coverage at 4.18 mean size.
+
+\begin{table}[t]
+\centering
+\caption{Zero-Leakage Split Conformal Results at $\alpha=0.05$ (\texttt{PlantDoc-Calib} $n=342$)}
+\label{tab:conformal}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Method} & \textbf{PD Cov. (95\% CI)} & \textbf{PD Size} & \textbf{PV Cov.} & \textbf{PV Size} \\
+\midrule
+APS (det.) & \textbf{98.73\%} [96.3, 99.6] & 12.60 & 99.99\% & 7.41 \\
+APS (rand.) & 90.25\% [85.8, 93.4] & 4.89 & 99.92\% & 2.76 \\
+RAPS (det.) & 92.80\% [88.8, 95.5] & \textbf{5.84} & 99.95\% & 4.18 \\
+RAPS (rand.) & 92.80\% [88.8, 95.5] & \textbf{5.47} & 99.94\% & 4.18 \\
+THR & 91.95\% [87.8, 94.8] & 5.21 & 99.94\% & 3.02 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Helmholtz Free Energy OOD Detection}
+To separate valid leaf inputs from non-plant imagery, we evaluate Helmholtz free energy~\cite{liu2020energy} on unscaled disease logits ($T=1.0$):
 \begin{equation}
-s_i = 1 - P_{\text{joint}}(y_i \mid x_i)
+E(x; T) = -T \ln \sum_{i=1}^{38} \exp\!\left(z_i / T\right)
 \end{equation}
-For a practitioner-specified risk tolerance $\alpha \in (0, 1)$ (such as $\alpha = 0.05$ for 95\% confidence), the empirical conformal quantile is:
-\begin{equation}
-\hat{q}_{1-\alpha} = \text{Quantile}\left( \frac{\lceil (n+1)(1-\alpha) \rceil}{n}; \{s_1, \ldots, s_n\} \right)
-\end{equation}
-Evaluating across our calibration set yields $\hat{q}_{0.95} = 0.9979$. For any unseen field query $x_{\text{new}}$, the system outputs a prediction set:
-\begin{equation}
-\mathcal{C}(x_{\text{new}}) = \left\{ k \in \{1, \ldots, 38\} : P_{\text{joint}}(k \mid x_{\text{new}}) \ge 1 - \hat{q}_{1-\alpha} \right\}
-\end{equation}
-By exchangeability, this guarantees that:
-\begin{equation}
-\mathbb{P}\left( y_{\text{true}} \in \mathcal{C}(x_{\text{new}}) \right) \ge 1 - \alpha
-\end{equation}
-regardless of parameter weights or distribution shift.
+Setting the screening threshold $\tau_E = -6.27$ ($-6.2699$) as the 95th percentile of \texttt{PlantDoc-Calib} ($n=342$) achieves 94.07\% in-distribution TPR on \texttt{PlantDoc/test} (mean $E=-7.27\pm 0.62$) and 99.83\% TPR on \texttt{PlantVillage/test} (mean $E=-7.48\pm 0.37$). Evaluated against 38,912 held-out OOD images across four suites---CIFAR-10 test ($n=10{,}000$)~\cite{krizhevsky2009cifar}, Describable Textures Dataset (DTD, $n=1{,}880$)~\cite{cimpoi2014dtd}, SVHN test ($n=26{,}032$), and synthetic uniform/Gaussian noise ($n=1{,}000$)---free energy achieves \textbf{0.9860 macro AUROC} (4.95\% FPR@95\%TPR) against \texttt{PlantDoc/test} and \textbf{0.9947 macro AUROC} (1.25\% FPR@95\%TPR) against \texttt{PlantVillage/test} (Table~\ref{tab:ood-bench}, Fig.~\ref{fig:energy-hist}). Notably, on challenging natural textures (DTD), energy scoring outperforms the Maximum Softmax Probability (MSP) baseline~\cite{hendrycks2017baseline} (0.9439 vs.\ 0.9040 AUROC, cutting FPR95 from 46.33\% to 19.79\%).
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.46\textwidth]{fig_conformal_coverage.png}
-\caption{Empirical conformal coverage and average prediction set size across varying error tolerances $\alpha$. At $\alpha=0.05$, empirical coverage is $96.61\%$, strictly surpassing the $95\%$ theoretical safety guarantee.}
-\label{fig:conformal-plot}
+\includegraphics[width=\columnwidth]{fig_energy_hist_ieee.pdf}
+\caption{Helmholtz free energy $E(x; T=1.0)$ distributions for OE-trained \texttt{UnifiedGatedPlantCNN}. PlantVillage/test ($-7.48$) and PlantDoc/test ($-7.27$) separate cleanly below $\tau_E=-6.27$ from DTD textures ($-5.84$), synthetic noise ($-5.10$), SVHN ($-1.86$), and CIFAR-10 ($-1.66$).}
+\label{fig:energy-hist}
 \end{figure}
 
-\subsection{Helmholtz Free Energy OOD Detection}
-To prevent non-agricultural imagery (e.g., tractors, soil, tools) from being forced into the conformal set, we implement an energy-based out-of-distribution detector~\cite{liu2020energy}. Rather than computing probabilities from normalized softmax scores, we calculate Helmholtz Free Energy:
-\begin{equation}
-E(x; T) = -T \ln \sum_{i=1}^K \exp(z_i / T)
-\end{equation}
-with temperature $T=1.0$. In-distribution crop foliage exhibits a negative free energy profile ($E(x) = -5.71 \pm 0.33$), whereas out-of-distribution inputs register higher free energy ($E(x) > -3.50$). Queries exceeding $-3.50$ are flagged as invalid inputs prior to classification.
-
-\section{Experimental Results}
-
-\subsection{Datasets \& Evaluation Protocol}
-Experiments were conducted across three primary corpora:
-\begin{enumerate}
-    \item \textbf{PlantVillage Locked Test ($10{,}709$ images):} 38 classes under clean laboratory conditions.
-    \item \textbf{PlantDoc Benchmark ($236$ test images across 27 classes):} In-situ field images used for domain gap verification.
-    \item \textbf{Extended Field Test Corpus ($6{,}195$ images across 14 crop families):} Multi-source agricultural field photographs containing real-world noise, partial occlusions, and diverse growth stages.
-\end{enumerate}
-
-Training was executed on a unified pool of 12,000 images using Cosine Annealing learning rate schedules ($1\times10^{-4} \to 1\times10^{-6}$) on 2$\times$ NVIDIA Tesla T4 GPUs.
-
-\subsection{Comparative Performance Benchmark}
-Table~\ref{tab:main-results} presents a quantitative comparison between baseline models~\cite{he2016deep, tan2019efficientnet}, the synthetic augmentation intervention, and the proposed Unified Gated ConvNeXt-V2.
+\begin{table}[t]
+\centering
+\caption{Out-of-Distribution Detection Across 38,912 Held-Out Images}
+\label{tab:ood-bench}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{OOD Suite ($n$)} & \textbf{AUROC (PD)} & \textbf{FPR95 (PD)} & \textbf{AUROC (PV)} & \textbf{FPR95 (PV)} \\
+\midrule
+CIFAR-10 (10,000) & 1.0000 & 0.00\% & 1.0000 & 0.00\% \\
+SVHN (26,032) & 1.0000 & 0.00\% & 1.0000 & 0.00\% \\
+Synth. Noise (1,000) & 1.0000 & 0.00\% & 0.9999 & 0.00\% \\
+DTD Textures (1,880) & 0.9439 & 19.79\% & 0.9788 & 5.00\% \\
+\midrule
+\textbf{Macro (Energy)} & \textbf{0.9860} & \textbf{4.95\%} & \textbf{0.9947} & \textbf{1.25\%} \\
+\textit{DTD MSP Baseline} & \textit{0.9040} & \textit{46.33\%} & \textit{0.9920} & \textit{2.07\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{table*}[t]
 \centering
-\caption{Comprehensive Performance Benchmark Across Model Architectures and Operational Metrics}
+\caption{Quantitative Comparison Across Baselines and \texttt{UnifiedGatedPlantCNN} (Verified Registry Artifacts)}
 \label{tab:main-results}
-\begin{tabularx}{\textwidth}{@{}lccccccr@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}Xcccccc@{}}
 \toprule
-\textbf{Model Architecture} & \textbf{Lab Macro-F1} & \textbf{Field Acc (Top-1)} & \textbf{Crop Acc} & \textbf{Consistency} & \textbf{Field ECE} & \textbf{Storage} & \textbf{CPU Latency} \\
+\textbf{Model Architecture} & \textbf{Params} & \textbf{Lab Acc / Macro-F1} & \textbf{PD/test Acc (27 cls)} & \textbf{Crop Acc} & \textbf{Consist.} & \textbf{Field ECE} \\
 \midrule
-SmallCNN Baseline & 0.9160 & 0.0438 & 0.1820 & 0.5210 & 0.6941 & 1.6\,MB & 4.2\,ms \\
-ResNet18 Baseline~\cite{he2016deep} & 0.9846 & 0.1610 & 0.2840 & 0.6480 & 0.6120 & 44.8\,MB & 18.5\,ms \\
-EfficientNet-B0 Baseline~\cite{tan2019efficientnet} & 0.9895 & 0.2085 & 0.3432 & 0.6314 & 0.5808 & 16.2\,MB & 22.4\,ms \\
-ConvNeXt-Tiny Baseline & 0.9895 & 0.3008 & 0.4280 & 0.7120 & 0.5210 & 111.4\,MB & 68.1\,ms \\
+SmallCNN (3-seed mean) & 0.40M & 94.24\% / 0.9160 (PV-Val) & 4.38\% ($\pm 1.07\%$) & --- & --- & 0.7942$^*$ \\
+ResNet18~\cite{he2016deep} (3-seed mean) & 11.20M & 98.84\% / 0.9846 (PV-Val) & 16.10\% ($\pm 2.65\%$) & --- & --- & 0.4940$^*$ \\
+EfficientNet-B0~\cite{tan2019efficientnet} (5-seed) & 4.06M & 99.28\% / 0.9895 (PV-Val) & 20.85\% ($\pm 2.96\%$) & --- & --- & 0.5784$^*$ \\
+ConvNeXt-Tiny~\cite{liu2022convnext} (3-seed mean) & 27.85M & 99.27\% / 0.9895 (PV-Val) & 30.08\% ($\pm 3.81\%$) & --- & --- & 0.4440$^*$ \\
 \midrule
-Paired Augmentation (Composite) & 0.9796 & 0.2356 & 0.3680 & 0.6720 & 0.5640 & 16.2\,MB & 22.4\,ms \\
+Paired Cut-Paste Aug (3-seed) & 4.06M & 98.54\% / 0.9796 (PV-Val) & 0.2356 F1 (+1.24\,pp) & --- & --- & --- \\
 \midrule
-\textbf{Unified Gated ConvNeXt-V2 (Ours)} & \textbf{0.9942} & \textbf{0.8559} & \textbf{0.9104} & \textbf{0.9383} & \textbf{0.0412} & \textbf{27.69\,MB} & \textbf{73.7\,ms} \\
+\textbf{Unified Gated CNN (v2, ep.\ 9)} & \textbf{28.25M} & \textbf{99.37\% / 0.9919} (PV/test) & \textbf{68.22\%} (F1 \textbf{67.95\%}) & \textbf{85.17\%} & \textbf{98.73\%} & \textbf{0.1089}$^\dagger$ \\
 \bottomrule
 \end{tabularx}
+\vspace{1mm}
+{\raggedright\scriptsize
+Note: PD = 236-image zero-leakage blind PlantDoc/test (27 present classes); PV-Val = 6,544 PlantVillage validation; PV/test = 10,709 blind PlantVillage/test (38 classes). $^*$Single-checkpoint baseline PD ECE. $^\dagger$Temperature-scaled marginal ECE on PD/test (raw marginal 0.1389, adaptive 0.0928; joint raw 0.2256 $\to$ 0.2036; PV/test raw joint ECE 0.0043).\par}
 \end{table*}
 
-\subsection{Key Empirical Findings}
-\begin{itemize}
-    \item \textbf{Field Accuracy Gains:} The Unified Gated ConvNeXt-V2 achieves \textbf{85.59\%} top-1 disease accuracy on the 6,195-image field test set, representing a \textbf{+64.74 pp increase} over the EfficientNet-B0 baseline (20.85\%) and \textbf{+55.51 pp} over ConvNeXt-Tiny (30.08\%).
-    \item \textbf{Taxonomic Consistency:} Botanical family accuracy reaches \textbf{91.04\%}, with cross-head biological consistency reaching \textbf{93.83\%}, effectively preventing cross-species diagnostic contradictions.
-    \item \textbf{Autonomous Noise Attenuation:} Intermediate gating stabilizes at $M(x) = 0.182$, filtering 81.8\% of non-leaf background activations without bounding-box supervision.
-    \item \textbf{Conformal Safety Bounds:} At nominal risk $\alpha=0.05$, empirical coverage is \textbf{96.61\%}, bounding prediction sets to an average of 2.1 candidate classes under ambiguous foliage conditions.
-\end{itemize}
+\section{Experimental Results and Edge Deployment}
 
-\subsection{Edge Optimization \& In-Browser Deployment}
-To support deployment in rural areas with limited cellular connectivity, we quantized the unified architecture to dynamic INT8 precision.
+\subsection{Zero-Leakage Splits and Training Protocol}
+To guarantee blind evaluation integrity (\texttt{manifest\_sha256} \texttt{7fd274dd...}), 61 PlantDoc development images were quarantined: 16 for exact/near-duplicate test leakage and 45 for cross-class label conflicts. The remaining clean PlantDoc pool was partitioned into \texttt{PlantDoc-Train} ($n=1{,}597$), \texttt{PlantDoc-Val} ($n=342$), and \texttt{PlantDoc-Calib} ($n=342$), strictly disjoint from blind \texttt{PlantDoc/test} ($n=236$, 27 present classes across 13 present crops; 11 classes---including \emph{Tomato Spider mites} and the 10 PlantVillage-only classes---have zero test support and are excluded from 27-class macro averages). PlantVillage comprises \texttt{train} ($36{,}762$), \texttt{validation} ($6{,}544$), and blind \texttt{test} ($10{,}709$, 38 classes).
 
-\textbf{1. Resolving WebAssembly Kernel Compatibility:} Standard INT8 exports in \texttt{onnxruntime} produce \texttt{ConvInteger} nodes. In browser-based WebAssembly engines (\texttt{onnxruntime-web}), execution fails due to missing SIMD kernels for 8-bit convolutions. We solved this with a hybrid quantization strategy: convolutional feature extractors remain in fused FP32 format, while dense linear classification and projection layers are quantized via \texttt{MatMulInteger}. This produced \path{unified_gated_plant_cnn_web.onnx} (33.8 MB), ensuring reliable client-side execution in modern web browsers.
+Initializing cleanly from PlantVillage-pretrained \texttt{convnext\_tiny\_best.pt} (18 \texttt{layer\_scale} tensors folded into \texttt{pwconv2}) with freshly initialized GRN, Stage-2 gating, and hierarchical heads, we trained for 12 epochs (6,144 domain-balanced 50/50 PlantDoc/PlantVillage samples per epoch, batch size 64, seed 42) on dual Tesla T4 GPUs using AdamW ($\text{wd}=10^{-2}$), differential learning rates ($5\times 10^{-5}$ backbone, $3\times 10^{-4}$ heads/gating/GRN), 1-epoch linear warmup, and cosine decay. Checkpoint selection at \textbf{epoch 9} maximized $0.7\cdot \text{PD-Val Acc} + 0.3\cdot \text{PV-Val Acc} = 0.8083$ (\texttt{PlantDoc-Val} 73.10\% joint accuracy, 69.37\% macro-F1, 87.72\% crop accuracy, 93.86\% consistency; \texttt{PlantVillage-Val} 98.87\% joint accuracy).
 
-\textbf{2. Edge Benchmarking:} Quantization yields a \textbf{74.33\%} storage reduction (107.8 MB to 27.69 MB), with an average CPU latency of 73.7 ms in PyTorch and 95.7 ms in ONNX Runtime. The model is deployed live on Hugging Face Spaces (\url{https://huggingface.co/spaces/Shubham12864/plant-leaf-disease-detection-using-cnn}), executing zero-server in-browser inference with real-time canvas-based spatial saliency overlays.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_training_curves_ieee.pdf}
+\caption{Twelve-epoch validation dynamics on \texttt{PlantDoc-Val} ($n=342$) and \texttt{PlantVillage-Val} ($n=6{,}544$). Best selection at epoch 9 ($\text{val\_score}=0.8083$) reaches 73.10\% PD-Val joint accuracy, 87.72\% crop accuracy, 93.86\% consistency, 98.87\% PV-Val accuracy, and $\bar{M}=0.348$.}
+\label{fig:train-curves}
+\end{figure}
 
-\balance
+\subsection{Blind Test Benchmarks and Calibration}
+Fig.~\ref{fig:train-curves} and Table~\ref{tab:main-results} summarize performance. On blind \texttt{PlantDoc/test} ($n=236$, 27 classes), \texttt{UnifiedGatedPlantCNN} achieves \textbf{68.22\%} joint and marginal top-1 accuracy (95\% bootstrap CI $[62.29\%, 74.15\%]$, 2,000 resamples), \textbf{67.95\%} joint macro-F1 ($[60.47\%, 72.39\%]$; marginal macro-F1 67.75\%), \textbf{88.14\%} joint top-3 accuracy (marginal 90.25\%), \textbf{91.95\%} joint top-5 accuracy, \textbf{85.17\%} crop accuracy ($[80.51\%, 89.41\%]$; 82.84\% macro-F1 across 13 present crops, 76.92\% across all 14), and \textbf{98.73\%} joint taxonomic consistency ($[97.03\%, 100.00\%]$; marginal 97.03\%). Out-of-mapping predictions onto the 10 PlantVillage-only classes drop from 25.42\% (EfficientNet-B0) to \textbf{0.42\%} (1/236; 0.85\% across all 11 absent test classes). Temperature scaling ($T_d=1.1085$, $T_c=1.4322$) reduces marginal ECE on PlantDoc/test from 0.1389 (adaptive 0.1271) to \textbf{0.1089} (adaptive \textbf{0.0928}; Brier $0.4963\to 0.4828$) and joint ECE from 0.2256 to 0.2036 (Brier $0.5336\to 0.5193$).
+
+Simultaneously, on blind \texttt{PlantVillage/test} ($n=10{,}709$, 38 classes), the model retains \textbf{99.37\%} joint accuracy ($[99.22\%, 99.51\%]$), \textbf{99.19\%} joint macro-F1 ($[98.96\%, 99.40\%]$), \textbf{99.81\%} crop accuracy (99.74\% crop macro-F1), \textbf{99.95\%} joint taxonomic consistency, and \textbf{0.0043} raw joint ECE (0.0099 post-$T_d/T_c$ optimized for field data; marginal 0.0445 raw $\to$ 0.0813 post-$T_d$). All four previously label-poisoned PlantVillage classes recover cleanly (Apple Black rot 100.00\% recall / 99.66\% F1, Cherry Powdery mildew 99.54\% / 99.77\%, Peach Bacterial spot 100.00\% / 100.00\%, Tomato Target Spot 97.92\% / 97.58%).
+
+\subsection{Edge Quantization, Parity, and Browser Execution}
+To support offline rural diagnosis, we exported the epoch-9 checkpoint to ONNX FP32, full dynamic INT8, and Web-Hybrid INT8, benchmarking latency across 25 warmup runs and 200 timed iterations on CPU and verifying logit parity over 616 images (236 PlantDoc/test + 380 stratified PlantVillage/test; Table~\ref{tab:edge-bench}). Full dynamic INT8 shrinks storage by \textbf{74.32\%} (107.83\,MB to \textbf{27.69\,MB}), though unpacked \texttt{ConvInteger} kernels slow desktop CPU inference to 320.19\,ms multithread (335.00\,ms single-thread) and break browser WebAssembly runtimes without desktop SIMD. Retaining convolutions in FP32 while quantizing dense linear projections via \texttt{MatMulInteger} eliminates all \texttt{ConvInteger} nodes, producing a \textbf{33.97\,MB} Web-Hybrid graph ($-68.50\%$ size) that runs at \textbf{65.31\,ms} multithread (\textbf{15.31\,FPS}) and \textbf{151.07\,ms} single-thread (\textbf{6.62\,FPS})---faster than PyTorch FP32 (74.90\,ms / 237.15\,ms). Live PIL preprocessing achieves 100.00\% top-1 agreement for ONNX FP32 (max $|\Delta z| = 1.09\times 10^{-4}$ on PD/test, $3.79\times 10^{-5}$ on PV-380) and \textbf{99.58\%} PD/test (67.80\% joint acc vs.\ 67.37\% live-PIL PyTorch ref) / \textbf{100.00\%} PV-380 (99.47\%) top-1 parity for Web-Hybrid, powering a zero-server progressive web app staged locally in \texttt{deploy/hf\_static\_space/}.\footnote{Target Hugging Face Space: \url{https://huggingface.co/spaces/Shubham12864/plant-leaf-disease-detection-using-cnn}; updated 2026-12-06 weights, ONNX graphs, and calibration assets are verified locally and staged pending \texttt{HF\_TOKEN} upload.}
+
+\begin{table}[t]
+\centering
+\caption{Edge Footprint, CPU Latency (200 Iters), and Logit Parity}
+\label{tab:edge-bench}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Runtime} & \textbf{Size} & \textbf{1-Thr.} & \textbf{Multi-Thr.} & \textbf{FPS} & \textbf{PD / PV Par.} \\
+\midrule
+PyTorch FP32 & 107.83\,MB & 237.15\,ms & 74.90\,ms & 13.35 & Ref / Ref \\
+ONNX FP32 & 107.89\,MB & 213.51\,ms & 81.68\,ms & 12.24 & 100.0\% / 100.0\% \\
+ONNX INT8 & \textbf{27.69\,MB} & 335.00\,ms & 320.19\,ms & 3.12 & 99.15\% / 99.74\% \\
+ONNX Web-Hyb. & 33.97\,MB & \textbf{151.07\,ms} & \textbf{65.31\,ms} & \textbf{15.31} & \textbf{99.58\% / 100.0\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Conclusion}
-This paper investigated why deep neural networks trained on laboratory leaf pathology datasets fail when evaluated in agricultural field settings. Through donor-swap experiments, we showed that background clutter accounts for 21.81\% of predictive decisions in standard models, and that naive background augmentation is insufficient to resolve this vulnerability. We proposed the Unified Gated ConvNeXt-V2 architecture, combining Global Response Normalization, stage-2 differentiable spatial gating, and hierarchical botanical conditioning to achieve 85.59\% field accuracy across 6,195 diverse agricultural images without external object detectors. In addition, we integrated Split Conformal Prediction and Helmholtz Free Energy screening, providing statistical coverage guarantees ($\ge 95\%$) and out-of-distribution rejection. Finally, real-time edge execution was demonstrated with a 27.69 MB dynamic INT8 model running in web browsers via WebAssembly. Future work will investigate multi-spectral near-infrared sensor fusion and on-device adaptation across regional farming micro-climates.
+Causal pixel interventions explain why lab-trained plant classifiers falter outdoors: while leaves remain the chief signal (50.34\% donor switches), background context redirects 21.81\% of decisions and uncalibrated models emit confident wild errors (ECE 0.5784). Cut-paste compositing delivers only +1.24\,pp ($p=0.50$). Embedding an internal Stage-2 residual gate ($\alpha=0.10$) inside ConvNeXt-V2 with hierarchical conditioning across 14 crop categories (8 botanical families) and 38 diseases, domain-balanced co-training, and CIFAR-100 outlier exposure reaches 68.22\% joint accuracy (67.95\% macro-F1, 85.17\% crop accuracy, 98.73\% consistency) on zero-leakage blind PlantDoc/test ($n=236$) while preserving 99.37\% accuracy on PlantVillage/test ($n=10{,}709$). Split conformal APS achieves 98.73\% field coverage (RAPS 5.84 set size at 92.80\%), Helmholtz energy achieves 0.9860 macro OOD AUROC, and the 33.97\,MB Web-Hybrid ONNX graph delivers 15.31\,FPS CPU execution. Key remaining scope limitations are single-seed Phase~III training (\texttt{seed=42}), the small $n=236$ PlantDoc/test sample (with 0 test rows for \emph{Tomato Spider mites}), and reliance on a single external field dataset.
 
-\bibliographystyle{IEEEtran}
-\begin{thebibliography}{00}
-\bibitem{mohanty2016using} S. P. Mohanty, D. P. Hughes, and M. Salath{\'e}, ``Using deep learning for image-based plant disease detection,'' \emph{Frontiers in Plant Science}, vol. 7, p. 1419, 2016.
-\bibitem{ferentinos2018deep} K. P. Ferentinos, ``Deep learning models for plant disease detection and diagnosis,'' \emph{Computers and Electronics in Agriculture}, vol. 145, pp. 311--318, 2018.
-\bibitem{singh2019plantdoc} D. Singh, N. Jain, P. Jain, P. Kayal, S. Kumawat, and N. Batra, ``PlantDoc: a dataset for visual plant disease detection in the wild,'' in \emph{Proc. ACM Conf. Comput. Hum. Support Learning}, 2019, pp. 249--253.
-\bibitem{barbedo2018factors} J. G. A. Barbedo, ``Factors influencing the use of deep learning for plant disease recognition,'' \emph{Biosystems Engineering}, vol. 172, pp. 84--91, 2018.
-\bibitem{geirhos2020shortcut} R. Geirhos, J.-H. Jacobsen, C. Michaelis, R. S. Zemel, W. Brendel, M. Bethge, and F. A. Wichmann, ``Shortcut learning in deep neural networks,'' \emph{Nature Machine Intelligence}, vol. 2, no. 11, pp. 665--673, 2020.
-\bibitem{redmon2016you} J. Redmon, S. Divvala, R. Girshick, and A. Farhadi, ``You only look once: Unified, real-time object detection,'' in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2016, pp. 779--788.
-\bibitem{woo2023convnext} S. Woo, S. Debnath, R. Hu, X. Chen, Z. Liu, I. S. Kweon, and S. Xie, ``ConvNeXt V2: Co-designing and scaling convnets with masked autoencoders,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2023, pp. 16133--16142.
-\bibitem{selvaraju2017grad} R. R. Selvaraju, M. Cogswell, A. Das, R. Vedantam, D. Parikh, and D. Batra, ``Grad-CAM: Visual explanations from deep networks via gradient-based localization,'' in \emph{Proc. IEEE Int. Conf. Comput. Vis. (ICCV)}, 2017, pp. 618--626.
-\bibitem{guo2017calibration} C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, ``On calibration of modern neural networks,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, 2017, pp. 1321--1330.
-\bibitem{vovk2005algorithmic} V. Vovk, A. Gammerman, and G. Shafer, \emph{Algorithmic Learning in a Random World}. New York, NY, USA: Springer, 2005.
-\bibitem{angelopoulos2021gentle} A. N. Angelopoulos and S. Bates, ``A gentle introduction to conformal prediction and distribution-free uncertainty quantification,'' \emph{arXiv preprint arXiv:2107.07511}, 2021.
-\bibitem{liu2020energy} W. Liu, X. Wang, J. Owens, and Y. Li, ``Energy-based out-of-distribution detection,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 33, 2020, pp. 21464--21475.
-\bibitem{he2016deep} K. He, X. Zhang, S. Ren, and J. Sun, ``Deep residual learning for image recognition,'' in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2016, pp. 770--778.
-\bibitem{tan2019efficientnet} M. Tan and Q. Le, ``EfficientNet: Rethinking model scaling for convolutional neural networks,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, 2019, pp. 6105--6114.
+\balance
+\begin{thebibliography}{22}
+\bibitem{hughes2015plantvillage} D.~P. Hughes and M.~Salath{\'e}, ``An open access repository of images on plant health to enable the development of mobile disease diagnostics,'' \emph{arXiv preprint arXiv:1511.08060}, 2015.
+\bibitem{mohanty2016using} S.~P. Mohanty, D.~P. Hughes, and M.~Salath{\'e}, ``Using deep learning for image-based plant disease detection,'' \emph{Frontiers in Plant Science}, vol.~7, p.~1419, 2016, doi: 10.3389/fpls.2016.01419.
+\bibitem{ferentinos2018deep} K.~P. Ferentinos, ``Deep learning models for plant disease detection and diagnosis,'' \emph{Computers and Electronics in Agriculture}, vol.~145, pp.~311--318, 2018, doi: 10.1016/j.compag.2018.01.009.
+\bibitem{singh2020plantdoc} D.~Singh, N.~Jain, P.~Jain, P.~Kayal, S.~Kumawat, and N.~Batra, ``PlantDoc: A dataset for visual plant disease detection,'' in \emph{Proc. 7th ACM IKDD CoDS and 25th COMAD}, 2020, pp.~249--253, doi: 10.1145/3371158.3371196.
+\bibitem{barbedo2018factors} J.~G.~A. Barbedo, ``Factors influencing the use of deep learning for plant disease recognition,'' \emph{Biosystems Engineering}, vol.~172, pp.~84--91, 2018, doi: 10.1016/j.biosystemseng.2018.05.013.
+\bibitem{geirhos2020shortcut} R.~Geirhos, J.-H. Jacobsen, C.~Michaelis, R.~S. Zemel, W.~Brendel, M.~Bethge, and F.~A. Wichmann, ``Shortcut learning in deep neural networks,'' \emph{Nature Machine Intelligence}, vol.~2, no.~11, pp.~665--673, 2020, doi: 10.1038/s42256-020-00257-z.
+\bibitem{redmon2016you} J.~Redmon, S.~Divvala, R.~Girshick, and A.~Farhadi, ``You only look once: Unified, real-time object detection,'' in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2016, pp.~779--788, doi: 10.1109/CVPR.2016.91.
+\bibitem{guo2017calibration} C.~Guo, G.~Pleiss, Y.~Sun, and K.~Q. Weinberger, ``On calibration of modern neural networks,'' in \emph{Proc. 34th Int. Conf. Mach. Learn. (ICML)}, vol.~70, 2017, pp.~1321--1330.
+\bibitem{woo2023convnext} S.~Woo, S.~Debnath, R.~Hu, X.~Chen, Z.~Liu, I.~S. Kweon, and S.~Xie, ``ConvNeXt V2: Co-designing and scaling ConvNets with masked autoencoders,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2023, pp.~16133--16142, doi: 10.1109/CVPR52729.2023.01548.
+\bibitem{woo2018cbam} S.~Woo, J.~Park, J.-Y. Lee, and I.~S. Kweon, ``CBAM: Convolutional block attention module,'' in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2018, pp.~3--19, doi: 10.1007/978-3-030-01234-2\_1.
+\bibitem{oktay2018attention} O.~Oktay \emph{et al.}, ``Attention U-Net: Learning where to look for the pancreas,'' in \emph{Proc. Med. Imaging Deep Learn. (MIDL)}, 2018, arXiv:1804.03999.
+\bibitem{he2016deep} K.~He, X.~Zhang, S.~Ren, and J.~Sun, ``Deep residual learning for image recognition,'' in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2016, pp.~770--778, doi: 10.1109/CVPR.2016.90.
+\bibitem{tan2019efficientnet} M.~Tan and Q.~V. Le, ``EfficientNet: Rethinking model scaling for convolutional neural networks,'' in \emph{Proc. 36th Int. Conf. Mach. Learn. (ICML)}, vol.~97, 2019, pp.~6105--6114.
+\bibitem{liu2022convnext} Z.~Liu, H.~Mao, C.-Y. Wu, C.~Feichtenhofer, T.~Darrell, and S.~Xie, ``A ConvNet for the 2020s,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022, pp.~11966--11976, doi: 10.1109/CVPR52688.2022.01167.
+\bibitem{selvaraju2017grad} R.~R. Selvaraju, M.~Cogswell, A.~Das, R.~Vedantam, D.~Parikh, and D.~Batra, ``Grad-CAM: Visual explanations from deep networks via gradient-based localization,'' in \emph{Proc. IEEE Int. Conf. Comput. Vis. (ICCV)}, 2017, pp.~618--626, doi: 10.1109/ICCV.2017.74.
+\bibitem{vovk2005algorithmic} V.~Vovk, A.~Gammerman, and G.~Shafer, \emph{Algorithmic Learning in a Random World}. New York, NY, USA: Springer, 2005, doi: 10.1007/b106715.
+\bibitem{romano2020classification} Y.~Romano, M.~Sesia, and E.~J. Cand\`es, ``Classification with valid and adaptive coverage,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol.~33, 2020, pp.~3581--3591.
+\bibitem{angelopoulos2021uncertainty} A.~N. Angelopoulos, S.~Bates, J.~Malik, and M.~I. Jordan, ``Uncertainty sets for image classifiers using conformal prediction,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2021, arXiv:2009.14193.
+\bibitem{angelopoulos2021gentle} A.~N. Angelopoulos and S.~Bates, ``Conformal prediction: A gentle introduction,'' \emph{Found. Trends Mach. Learn.}, vol.~16, no.~4, pp.~494--591, 2023 (arXiv:2107.07511, 2021), doi: 10.1561/2200000101.
+\bibitem{liu2020energy} W.~Liu, X.~Wang, J.~D. Owens, and Y.~Li, ``Energy-based out-of-distribution detection,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol.~33, 2020, pp.~21464--21475.
+\bibitem{hendrycks2019oe} D.~Hendrycks, M.~Mazeika, and T.~G. Dietterich, ``Deep anomaly detection with outlier exposure,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2019, arXiv:1812.04606.
+\bibitem{hendrycks2017baseline} D.~Hendrycks and K.~Gimpel, ``A baseline for detecting misclassified and out-of-distribution examples in neural networks,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2017, arXiv:1610.02136.
+\bibitem{krizhevsky2009cifar} A.~Krizhevsky, ``Learning multiple layers of features from tiny images,'' Univ. Toronto, Tech. Rep., 2009.
+\bibitem{cimpoi2014dtd} M.~Cimpoi, S.~Maji, I.~Kokkinos, S.~Mohamed, and A.~Vedaldi, ``Describing textures in the wild,'' in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2014, pp.~3606--3613, doi: 10.1109/CVPR.2014.461.
 \end{thebibliography}
 
 \end{document}

@@ -10,17 +10,17 @@ end-to-end architecture:
 3. Cross-Task Conditioned Dual Heads (Crop Species + Disease Pathology).
 4. Free Energy Head for Out-of-Distribution / Non-Plant Rejection.
 """
-from typing import Dict, Optional, Tuple, Union
+from typing import Any, Dict, Optional, Tuple, Union
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
-import torchvision.models as tv_models
 
 try:
-    from .convnext_v2 import ConvNeXtV2Block, GRN
+    from ..checkpoint_io import load_checkpoint
+    from .convnext_v2 import ConvNeXtV2Block
 except ImportError:
-    from src.plant_disease.models.convnext_v2 import ConvNeXtV2Block, GRN
+    from src.plant_disease.checkpoint_io import load_checkpoint
+    from src.plant_disease.models.convnext_v2 import ConvNeXtV2Block
 
 
 class SpatialSaliencyGating(nn.Module):
@@ -31,15 +31,23 @@ class SpatialSaliencyGating(nn.Module):
     Outputs a continuous attention mask M in [0, 1] and scales feature
     maps via controlled attenuation: F_gated = F * (alpha + (1 - alpha) * M).
     """
-    def __init__(self, in_channels: int, alpha: float = 0.1):
+
+    def __init__(self, in_channels: int, alpha: float = 0.1, init_gate_bias: float = 2.0):
         super().__init__()
         self.alpha = alpha
+        self.init_gate_bias = float(init_gate_bias)
         reduced = max(16, in_channels // 4)
         self.conv1 = nn.Conv2d(in_channels, reduced, kernel_size=3, padding=1)
         self.norm = nn.GroupNorm(1, reduced)
         self.act = nn.GELU()
         self.conv2 = nn.Conv2d(reduced, 1, kernel_size=1)
         self.sigmoid = nn.Sigmoid()
+        self.reset_gate_bias()
+
+    def reset_gate_bias(self) -> None:
+        """Set conv2 bias so initial sigmoid mask starts open (~0.88 for bias=2.0)."""
+        if self.conv2.bias is not None:
+            nn.init.constant_(self.conv2.bias, self.init_gate_bias)
 
     def forward(self, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         # Compute spatial saliency mask M in [0, 1]
@@ -93,11 +101,13 @@ class UnifiedGatedPlantCNN(nn.Module):
         dims: Tuple[int, ...] = (96, 192, 384, 768),
         drop_path_rate: float = 0.0,
         default_single_output: bool = False,
+        init_gate_bias: float = 2.0,
     ):
         super().__init__()
         self.num_crops = num_crops
         self.num_diseases = num_diseases
         self.default_single_output = default_single_output
+        self.init_gate_bias = float(init_gate_bias)
 
         # Stem: 4x downsampling
         self.downsample_layers = nn.ModuleList()
@@ -130,7 +140,10 @@ class UnifiedGatedPlantCNN(nn.Module):
             cur += depths[i]
 
         # Spatial Saliency & Leaf Gating Module (placed after Stage 2 [0-indexed stages[2]], dim=384, H/16 x W/16)
-        self.saliency_gating = SpatialSaliencyGating(in_channels=dims[2])
+        self.saliency_gating = SpatialSaliencyGating(
+            in_channels=dims[2],
+            init_gate_bias=self.init_gate_bias,
+        )
 
         # Global Pooling
         self.avgpool = nn.AdaptiveAvgPool2d((1, 1))
@@ -143,6 +156,8 @@ class UnifiedGatedPlantCNN(nn.Module):
         )
 
         self.apply(self._init_weights)
+        # Restore gate bias AFTER _init_weights so conv2.bias is not zeroed out
+        self.saliency_gating.reset_gate_bias()
 
     def _init_weights(self, m):
         if isinstance(m, (nn.Conv2d, nn.Linear)):
@@ -215,12 +230,9 @@ class UnifiedGatedPlantCNN(nn.Module):
         """
         return -temperature * torch.logsumexp(logits / temperature, dim=-1)
 
-    def load_pretrained_backbone(self, ckpt_path: str) -> Dict[str, int]:
+    def load_pretrained_backbone(self, ckpt_path: str) -> Dict[str, Any]:
         """Load weights from a trained ConvNeXt checkpoint into the backbone."""
-        try:
-            checkpoint = torch.load(ckpt_path, map_location="cpu", weights_only=True)
-        except Exception:
-            checkpoint = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        checkpoint = load_checkpoint(ckpt_path, map_location="cpu")
 
         state = checkpoint.get("model_state_dict", checkpoint) if isinstance(checkpoint, dict) else checkpoint
         if not isinstance(state, dict):
@@ -229,71 +241,99 @@ class UnifiedGatedPlantCNN(nn.Module):
         # Clean DDP module prefix
         state = {(k[7:] if k.startswith("module.") else k): v for k, v in state.items()}
 
+        prefix_map = (
+            ("features.0.", "downsample_layers.0."),
+            ("features.1.", "stages.0."),
+            ("features.2.", "downsample_layers.1."),
+            ("features.3.", "stages.1."),
+            ("features.4.", "downsample_layers.2."),
+            ("features.5.", "stages.2."),
+            ("features.6.", "downsample_layers.3."),
+            ("features.7.", "stages.3."),
+            ("classifier.0.", "head.norm."),
+            ("classifier.2.", "head.disease_head."),
+            ("norm.", "head.norm."),
+            ("disease_head.", "head.disease_head."),
+            ("crop_head.", "head.crop_head."),
+        )
+
+        def _translate_key(key: str) -> str:
+            mapped = key
+            for src_prefix, dst_prefix in prefix_map:
+                if key.startswith(src_prefix):
+                    mapped = dst_prefix + key[len(src_prefix) :]
+                    break
+            if mapped.endswith(".layer_scale"):
+                return mapped
+            return (
+                mapped.replace(".block.0.", ".dwconv.")
+                .replace(".block.2.", ".norm.")
+                .replace(".block.3.", ".pwconv1.")
+                .replace(".block.5.", ".pwconv2.")
+            )
+
         model_dict = self.state_dict()
-        matched = {}
-        layer_scales = {}
+        matched: Dict[str, torch.Tensor] = {}
+        layer_scales: Dict[str, torch.Tensor] = {}
+        unexpected_keys = []
+        shape_mismatches = []
+
         for k, v in state.items():
-            if k in model_dict and model_dict[k].shape == v.shape:
-                matched[k] = v
+            if k in model_dict:
+                if model_dict[k].shape == v.shape:
+                    matched[k] = v
+                else:
+                    shape_mismatches.append(f"{k}: ckpt={tuple(v.shape)} vs model={tuple(model_dict[k].shape)}")
                 continue
 
-            # Map torchvision ConvNeXt-Tiny features to downsample layers, stages, and head
-            m_k = k
-            if k.startswith("features.0."):
-                m_k = k.replace("features.0.", "downsample_layers.0.")
-            elif k.startswith("features.1."):
-                m_k = k.replace("features.1.", "stages.0.")
-            elif k.startswith("features.2."):
-                m_k = k.replace("features.2.", "downsample_layers.1.")
-            elif k.startswith("features.3."):
-                m_k = k.replace("features.3.", "stages.1.")
-            elif k.startswith("features.4."):
-                m_k = k.replace("features.4.", "downsample_layers.2.")
-            elif k.startswith("features.5."):
-                m_k = k.replace("features.5.", "stages.2.")
-            elif k.startswith("features.6."):
-                m_k = k.replace("features.6.", "downsample_layers.3.")
-            elif k.startswith("features.7."):
-                m_k = k.replace("features.7.", "stages.3.")
-            elif k.startswith("classifier.0."):
-                m_k = k.replace("classifier.0.", "head.norm.")
-            elif k.startswith("classifier.2."):
-                m_k = k.replace("classifier.2.", "head.disease_head.")
-            elif k.startswith("norm."):
-                m_k = k.replace("norm.", "head.norm.")
-            elif k.startswith("disease_head."):
-                m_k = k.replace("disease_head.", "head.disease_head.")
-            elif k.startswith("crop_head."):
-                m_k = k.replace("crop_head.", "head.crop_head.")
-
+            m_k = _translate_key(k)
             if m_k.endswith(".layer_scale"):
                 # Track torchvision CNBlock layer_scale (C, 1, 1) to fold into pwconv2
                 prefix = m_k[: -len(".layer_scale")]
                 layer_scales[prefix] = v.reshape(-1)
                 continue
 
-            m_k = (
-                m_k.replace(".block.0.", ".dwconv.")
-                .replace(".block.2.", ".norm.")
-                .replace(".block.3.", ".pwconv1.")
-                .replace(".block.5.", ".pwconv2.")
-            )
-            if m_k in model_dict and model_dict[m_k].shape == v.shape:
-                matched[m_k] = v
+            if m_k in model_dict:
+                if model_dict[m_k].shape == v.shape:
+                    matched[m_k] = v
+                else:
+                    shape_mismatches.append(
+                        f"{k} -> {m_k}: ckpt={tuple(v.shape)} vs model={tuple(model_dict[m_k].shape)}"
+                    )
+            else:
+                unexpected_keys.append(k)
 
         # Fold layer_scale into pwconv2 weights & biases so transferred CNBlock magnitudes remain exact
+        folded_count = 0
         for prefix, gamma in layer_scales.items():
             w_key = f"{prefix}.pwconv2.weight"
             b_key = f"{prefix}.pwconv2.bias"
+            folded_here = False
             if w_key in matched and matched[w_key].shape[0] == gamma.shape[0]:
                 matched[w_key] = matched[w_key] * gamma.view(-1, 1)
+                folded_here = True
             if b_key in matched and matched[b_key].shape[0] == gamma.shape[0]:
                 matched[b_key] = matched[b_key] * gamma
+                folded_here = True
+            if folded_here:
+                folded_count += 1
+            else:
+                unexpected_keys.append(f"{prefix}.layer_scale")
 
-        missing = len(model_dict) - len(matched)
-        model_dict.update(matched)
-        self.load_state_dict(model_dict)
-        return {"matched": len(matched), "missing": missing, "folded_layer_scales": len(layer_scales)}
+        if not matched:
+            raise RuntimeError(f"No compatible tensors matched from checkpoint {ckpt_path}")
+
+        load_res = self.load_state_dict(matched, strict=False)
+        missing_keys = list(load_res.missing_keys)
+        all_unexpected = sorted(set(unexpected_keys) | set(shape_mismatches) | set(load_res.unexpected_keys))
+        return {
+            "matched": len(matched),
+            "missing": len(missing_keys),
+            "unexpected": len(all_unexpected),
+            "folded_layer_scales": folded_count,
+            "missing_keys": missing_keys,
+            "unexpected_keys": all_unexpected,
+        }
 
 
 def build_unified_plant_cnn(
@@ -301,14 +341,20 @@ def build_unified_plant_cnn(
     num_diseases: int = 38,
     pretrained_backbone_path: Optional[str] = None,
     single_output: bool = False,
+    init_gate_bias: float = 2.0,
 ) -> UnifiedGatedPlantCNN:
     """Factory function for UnifiedGatedPlantCNN."""
     model = UnifiedGatedPlantCNN(
         num_crops=num_crops,
         num_diseases=num_diseases,
         default_single_output=single_output,
+        init_gate_bias=init_gate_bias,
     )
     if pretrained_backbone_path:
         stats = model.load_pretrained_backbone(pretrained_backbone_path)
-        print(f"Loaded pretrained backbone from {pretrained_backbone_path}: matched {stats['matched']} layers.")
+        print(
+            f"Loaded pretrained backbone from {pretrained_backbone_path}: "
+            f"matched={stats['matched']}, missing={stats['missing']}, "
+            f"unexpected={stats['unexpected']}, folded_layer_scales={stats['folded_layer_scales']}."
+        )
     return model

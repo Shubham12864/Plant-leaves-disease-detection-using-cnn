@@ -111,3 +111,31 @@ Overlapping-class field data is genuinely scarce, which is why PlantDoc is the s
 | 5 | **Larger architectures (B3–B7)** | hours each | Almost nothing. Already saturated; overfits 54k images faster. |
 
 Items 1–3 are in the roadmap. Items 4–5 are deliberately excluded, with reasons, so the decision is not re-opened every week.
+
+---
+
+## 8. Empirical Phase III / Extended Status Addendum (2026-12-06)
+
+Sections 1–7 above remain frozen as pre-registered before experiments ran. This addendum records the verified empirical status in `results/registry.json` after completing both the pre-registered baseline benchmark (H1–H4) and the post-registration Phase III / Extended mitigation pipeline (`reports/unified_extended`).
+
+### 8.1 Pre-registered baseline verdicts (H1–H4)
+
+- **H1 (Confirmed, with protocol-matched correction):** On the published EfficientNet-B0 checkpoint (`s11_efficientnet_b0_plantdoc_test`), accuracy drops from 99.28% (5-seed lab mean) to **17.37%** (95% CI [12.71%, 22.46%], `n=236`) and per-class recall drops by **−81.92 pp** across all 27 mapped classes; 25.42% of predictions land on PlantVillage-only classes absent from PlantDoc. Across all 14 protocol-v2 checkpoints (`field_all_seeds`), **lab ranking order is preserved** (ConvNeXt-Tiny 30.08% > EfficientNet-B0 20.85% > ResNet18 16.10% > SmallCNN 4.38%), superseding an earlier cross-protocol claim that the ranking reversed, while lab gaps understate field gaps by 19–28×.
+- **H2 (Partially supported — joint use of leaf and scene):** Neutralising backgrounds on PlantVillage validation (`occlusion_b0_plantvillage`, `n=400`) reduces accuracy by **−56.5 pp** (99.75% to 43.25%). Leaf swaps (`swap_s16_b0_plantvillage`, `n=298`) transfer predictions to the donor class **50.34%** of the time vs **21.81%** for background swaps (4.36% same-class control, 2.63% chance).
+- **H3 (Not supported for background compositing alone):** Background randomisation across 6 checkpoints (`s19_baseline_seed42..44`, `s19_composite_seed42..44`) changes field macro-F1 by **+1.24 pp** (95% CI [−3.32, +5.80], sign test `p=0.50`) while costing 0.87 pp in-domain.
+- **H4 (Confirmed for uncalibrated baselines):** Naive softmax abstention at 90% coverage gains only **+0.08 pp** for EfficientNet-B0 on PlantDoc (17.37% to 17.45%, ECE 0.5784), and SmallCNN confidence is anti-correlated with correctness (86.20% mean confidence vs 6.78% accuracy, ECE 0.7942).
+
+### 8.2 Phase III / Extended Mitigation & Risk-Bounded Deployment (`unified_gated_cnn_extended_v2`)
+
+To address the field gap, closed-set hallucination, and miscalibration without violating split discipline, a hierarchical ConvNeXt-Tiny model (`unified_gated_cnn_extended_v2`, checkpoint `reports/unified_extended/unified_gated_plant_cnn_extended_best.pt`, `sha256` `2fa1ea81d875...`, `28,250,165` parameters, epoch 9, `manifest_sha256` `7fd274dd40b5...`) was trained across 38 classes, 14 crops, and 8 botanical families under a strictly zero-leakage split (61 PlantDoc images quarantined for test leakage or label conflicts; `PlantDoc-Val` `n=342` and `PlantDoc-Calib` `n=342` disjoint from blind `PlantDoc/test` `n=236`).
+
+| Registry Run ID | Dataset / Split | Key Verified Metrics | Artifact Directory |
+|---|---|---|---|
+| `unified_v2_plantvillage_test` | PlantVillage / `test` (`n=10,709`, 38 classes) | Joint acc **99.37%** ([99.22%, 99.51%]), macro-F1 **99.19%**, crop acc **99.81%**, taxonomic consistency **99.95%**, raw joint ECE **0.0043** | `reports/unified_extended` |
+| `unified_v2_plantdoc_val` | PlantDoc / `validation` (`n=342`, 27 classes) | Joint acc **73.10%**, macro-F1 **69.37%**, `val_score` **0.8083**; fitted temperatures `T=1.1085`, `T_crop=1.4322` | `reports/unified_extended` |
+| `unified_v2_plantdoc_test` | PlantDoc / `test` (`n=236`, 27 scored classes) | Joint acc **68.22%** ([62.29%, 74.15%]), macro-F1 **67.95%** ([60.47%, 72.39%]), top-3 **88.14%**, crop acc **85.17%**, consistency **98.73%**, PV-only OOM **0.42%** (1/236), marginal TS ECE **0.1089** | `reports/unified_extended` |
+| `unified_v2_conformal_plantdoc_test` | PlantDoc / `calibration->test` (`n=342 -> 236`, `alpha=0.05`) | APS coverage **98.73%** (mean set size **12.60**, `q_hat=0.999772`); RAPS coverage **92.80%** (mean set size **5.84**); THR coverage **91.95%** (mean size **5.21**, singleton acc **93.55%**) | `reports/unified_extended` |
+| `unified_v2_ood_benchmark` | Multi-Suite OOD (`n=38,912` across CIFAR-10, DTD, SVHN, Noise) | Free-energy macro AUROC **0.9860** vs PlantDoc/test (FPR95 **4.95%**) and **0.9947** vs PlantVillage/test (FPR95 **1.25%**); DTD vs PlantDoc/test AUROC **0.9439** vs MSP **0.9040** | `reports/unified_extended` |
+| `unified_v2_edge_runtime_benchmark` | ONNX / PyTorch CPU (`n=616` parity + 200 timed iters) | Web-Hybrid INT8 size **33.97 MB** (−68.50%), multithread CPU **65.31 ms** (**15.31 FPS**), 1-thread **151.07 ms** (**6.62 FPS**), PlantDoc/test top-1 parity **99.58%**, PV/test-380 **100.00%** | `reports/unified_extended` |
+
+**Scope & caveats retained under Pre-registration Rule 7:** The Phase III model reflects a single training seed (`seed=42`), scores 27 present classes on blind `PlantDoc/test` (`n=236`, 11 zero-support classes excluded from macro averages), and does not include a second independent field collection; therefore all existing honest-ceiling limitations in Section 6 continue to apply.

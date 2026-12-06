@@ -19,9 +19,21 @@ interval of $[-3.32, +5.80]$, recovering 1.6\,\% of the gap while costing 0.87 p
 in the lab. The direction was predicted from the mechanism measurement before the
 experiment ran.
 
-Confidence thresholds do not repair the field case. Calibration error rises by a
-factor of 223 between domains, abstaining costs coverage without producing a usable
+Confidence thresholds alone do not repair uncalibrated baselines: ECE rises by a
+factor over 220 between domains, abstaining costs coverage without producing a usable
 operating point, and errors are confident errors.
+
+Phase~III resolves these bottlenecks inside \texttt{UnifiedGatedPlantCNN} (ConvNeXt-V2
+GRN with Stage-2 spatial saliency gating, hierarchical conditioning across 14 crop
+categories in 8 botanical families and 38 diseases, domain-balanced zero-leakage
+co-training, and CIFAR-100 outlier exposure), raising blind \path{PlantDoc/test} joint
+accuracy to \textbf{68.22\,\%} (67.95\,\% macro-F1, 85.17\,\% crop accuracy, 98.73\,\%
+taxonomic consistency, 0.42\,\% PV-only OOM rate) while retaining \textbf{99.37\,\%}
+on \path{PlantVillage/test}. Zero-leakage split conformal APS achieves \textbf{98.73\,\%}
+field coverage (RAPS 5.84 mean set size at 92.80\,\%), Helmholtz free energy achieves
+\textbf{0.9860} macro OOD AUROC across 38,912 OOD images, and a \textbf{33.97\,MB}
+Web-Hybrid ONNX model runs at \textbf{65.31\,ms} multithread CPU (15.31\,FPS) with
+99.58\,\% \path{PlantDoc/test} top-1 parity.
 
 \section{What the project contributes}
 
@@ -54,11 +66,13 @@ is the slope: how many labelled field images buy how much field macro-F1. If the
 curve is steep the problem is practical, and if it is flat the problem is harder than
 it looks.
 
-\subsection*{A field-appropriate evaluation set}
+\subsection*{Multi-seed Phase III replication and a larger field benchmark}
 
-PlantDoc at 236 images cannot support intervals tighter than about ten points. A
-larger field set, collected with a stated protocol and expert labels for a subset,
-would make the remaining questions answerable.
+Phase~III extended training reflects a single seed (\texttt{seed=42}), and PlantDoc at
+236 test images leaves 11 classes (including \texttt{Tomato\_\_\_Spider\_mites}) with
+zero test support. Replicating \texttt{UnifiedGatedPlantCNN} across multiple seeds and
+evaluating against a second, expert-verified multi-site field collection would tighten
+generalization bounds across all 38 classes.
 
 \subsection*{Segment before classifying}
 

@@ -7,7 +7,25 @@ cd "$(dirname "$0")/.."
 PDF=thesis/submission/build/main.pdf
 [ -f "$PDF" ] || { echo "FAIL: $PDF does not exist; run python thesis/submission/build.py"; exit 1; }
 
-python - "$PDF" <<'EOF'
+if [ -n "${PYTHON_BIN:-}" ]; then
+  PY="$PYTHON_BIN"
+elif [ -x ".venv/bin/python" ]; then
+  PY=".venv/bin/python"
+elif command -v python3 >/dev/null 2>&1; then
+  PY="$(command -v python3)"
+elif command -v python >/dev/null 2>&1; then
+  PY="$(command -v python)"
+else
+  echo "FAIL: no Python interpreter found (checked .venv/bin/python, python3, python)"
+  exit 1
+fi
+
+if ! "$PY" -c "import pypdf" >/dev/null 2>&1; then
+  echo "FAIL: pypdf is not installed in $PY (install with: pip install -e '.[dev]')"
+  exit 1
+fi
+
+"$PY" - "$PDF" <<'EOF'
 import sys
 from pypdf import PdfReader
 

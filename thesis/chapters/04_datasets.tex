@@ -4,10 +4,16 @@
 
 \section{PlantVillage}
 
-PlantVillage \cite{hughes2015} supplies 38 classes covering 14 crop species with
-healthy and diseased variants. Images were collected to isolate the leaf against a
-uniform background under controlled lighting, which is what makes the benchmark clean
-and what makes its assumptions narrow.
+PlantVillage \cite{hughes2015} supplies 38 pathology classes covering 14 crop
+categories across 8 botanical families (Cucurbitaceae, Ericaceae, Fabaceae, Poaceae,
+Rosaceae, Rutaceae, Solanaceae, and Vitaceae), spanning oomycete
+(\emph{Phytophthora infestans}), true fungal (\emph{Venturia inaequalis},
+\emph{Alternaria solani}, \emph{Puccinia sorghi}, \emph{Gymnosporangium
+juniperi-virginianae}), bacterial (\emph{Xanthomonas} spp., \emph{Candidatus}
+Liberibacter asiaticus), viral (TYLCV, ToMV), and arachnid mite (\emph{Tetranychus
+urticae}) agents alongside healthy foliage. Images were collected to isolate the leaf
+against a uniform background under controlled lighting, which is what makes the
+benchmark clean and what makes its assumptions narrow.
 
 \begin{table}[H]
 \centering
@@ -28,7 +34,7 @@ Locked test & 10,709 & 38 & final evaluation, scored once \\
 
 Splits were constructed at the group level so that no near-duplicate occupies two
 sides of a split. The frozen split definition is stored in
-`data/manifests/split\_freeze.json` and is checked by the test suite; a change to the
+\texttt{data/manifests/split\_freeze.json} and is checked by the test suite; a change to the
 split breaks the tests rather than silently shifting results.
 
 \section{PlantDoc}
@@ -47,9 +53,11 @@ taken at working distance rather than for a camera.
 \textbf{Property} & \textbf{Value} & & \textbf{Note} \\
 \midrule
 Dataset classes & 28 & & all assigned a PlantVillage target \\
-Test images & 236 & & the field evaluation set \\
-Classes with test images & 27 & & one class has none in this split \\
-Validation split & none & & so field data is never used for selection \\
+Development pool (clean) & 2,281 & 28 & 1,597 train, 342 PlantDoc-Val, 342 PlantDoc-Calib (Phase~III) \\
+Quarantined rows & 61 & --- & 16 test leaks + 45 cross-class label conflicts excluded \\
+Test images & 236 & & blind field evaluation set \\
+Classes with test images & 27 & & 11 classes zero-support (incl.\ \emph{Tomato Spider mites}) \\
+Mid-term validation split & none & & Phase~III uses clean 4-way split disjoint from blind test \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -84,7 +92,7 @@ Relationship labelled ``assumed synonym'' & 1 \\
 Three mappings carry a caveat rather than a confirmation. They are retained because
 the alternative, dropping the class, discards real test images and biases the field
 estimate towards classes that happen to be easy to map. The caveat is recorded in
-`data/manifests/plantdoc\_to\_plantvillage\_map.csv` beside the mapping itself.
+\texttt{data/manifests/plantdoc\_to\_plantvillage\_map.csv} beside the mapping itself.
 
 An earlier version of this mapping covered only part of the label space and produced
 a meaningless macro-F1, because predicting a class outside the scored subset was

@@ -8,7 +8,7 @@ Features:
 3. EnergyRegularizedLoss: Penalizes high energy on in-distribution leaf images
    to enable calibrated out-of-distribution (OOD) detection.
 """
-from typing import Optional, Dict
+from typing import Dict
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -130,3 +130,42 @@ class EnergyRegularizedLoss(nn.Module):
         # Penalize energy above target margin m_in
         loss_energy = torch.mean(F.relu(energy - self.m_in) ** 2)
         return loss_ce + self.energy_weight * loss_energy
+
+
+class TaxonomicConsistencyLoss(nn.Module):
+    """KL divergence aligning predicted crop distribution with summed disease probabilities."""
+
+    def __init__(self, class_to_crop_idx: Dict[int, int], num_crops: int):
+        super().__init__()
+        incidence = torch.zeros(len(class_to_crop_idx), num_crops, dtype=torch.float32)
+        for d_idx, c_idx in class_to_crop_idx.items():
+            incidence[d_idx, c_idx] = 1.0
+        self.register_buffer("incidence", incidence)
+
+    def forward(self, disease_logits: torch.Tensor, crop_logits: torch.Tensor) -> torch.Tensor:
+        p_crop = F.softmax(crop_logits.float(), dim=-1).clamp(min=1e-7)
+        p_dis = F.softmax(disease_logits.float(), dim=-1)
+        p_agg = (p_dis @ self.incidence.to(device=disease_logits.device)).clamp(min=1e-7)
+        return torch.sum(p_crop * (torch.log(p_crop) - torch.log(p_agg)), dim=-1).mean()
+
+
+class EnergyMarginLoss(nn.Module):
+    """Hinge-squared Helmholtz energy margin loss for in-distribution and outlier exposure."""
+
+    def __init__(self, temperature: float = 1.0, m_in: float = -7.0, m_out: float = -2.0):
+        super().__init__()
+        self.T = float(temperature)
+        self.m_in = float(m_in)
+        self.m_out = float(m_out)
+
+    def forward(
+        self,
+        id_logits: torch.Tensor,
+        ood_logits: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        e_in = -self.T * torch.logsumexp(id_logits.float() / self.T, dim=-1)
+        loss = torch.mean(F.relu(e_in - self.m_in) ** 2)
+        if ood_logits is not None and ood_logits.numel() > 0:
+            e_out = -self.T * torch.logsumexp(ood_logits.float() / self.T, dim=-1)
+            loss = loss + torch.mean(F.relu(self.m_out - e_out) ** 2)
+        return loss

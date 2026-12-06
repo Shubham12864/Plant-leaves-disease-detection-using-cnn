@@ -28,8 +28,9 @@ photograph is attractive precisely where expert advice is scarce, which is also
 where the consequences of a wrong answer are largest.
 
 Three things make the gap between reported and delivered accuracy worth studying
-rather than merely noting. First, it is large: our own measurement is a 76.8 point
-drop in macro-F1 between curated and field images. Second, it is invisible in the
+rather than merely noting. First, it is large: our own baseline measurement is a
+78.4 percentage-point drop in accuracy (five-seed mean; 81.3 points of macro-F1 on
+the published checkpoint) between curated and field images. Second, it is invisible in the
 usual reporting: a paper that quotes only curated accuracy is not lying, it is
 answering a different question. Third, an explanation exists in the literature and
 is usually asserted rather than tested. If models are exploiting laboratory
@@ -53,14 +54,17 @@ backgrounds, targeted augmentation should help, and that prediction is testable.
 
 \section{Scope}
 
-The study covers one controlled dataset (PlantVillage, 38 classes) and one field
-dataset (PlantDoc, 236 test images, 27 classes scored after label review). Four
-architectures are compared under one protocol. The unit of independence for
-inference is the training seed, not the image.
+The study covers one controlled dataset (PlantVillage: 38 pathology classes covering
+14 crop categories across 8 botanical families) and one field dataset (PlantDoc:
+2,578 total images; 236 blind test images spanning 27 present classes and 13 crops
+after strict zero-leakage auditing). Four baseline architectures are compared under one
+frozen protocol, followed by the Phase~III \texttt{UnifiedGatedPlantCNN} architecture
+with split conformal calibration, free-energy OOD evaluation across 38,912 held-out
+images, and ONNX edge deployment.
 
 Work outside scope is stated in Chapter~\ref{ch:limitations}: no expert agronomic
-re-labelling, no multi-disease frames, no severity grading, no deployment claim, and
-no assertion of field readiness.
+re-labelling of PlantDoc, no multi-disease frames, no severity grading, and no second
+independent field collection.
 
 \section{Contributions}
 

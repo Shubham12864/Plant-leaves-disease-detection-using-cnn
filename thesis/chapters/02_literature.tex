@@ -51,30 +51,40 @@ should reduce the field gap. That is a testable prediction, and to our knowledge
 has not been tested with a pre-registered direction and a seed-level paired design
 in this setting.
 
-\section{Explainability}
+\section{Explainability and Spatial Attention Gating}
 
-Grad-CAM \cite{selvaraju2017} is the standard tool for localising the evidence
-behind a convolutional prediction. It is widely used in plant disease work to argue
-that the model is looking at the lesion.
+Grad-CAM \cite{selvaraju2017} is the standard post-hoc tool for localising the
+gradient evidence behind a convolutional prediction. It is widely used in plant disease
+work to argue that a model is looking at a lesion.
 
 A heat map is an observation about gradient magnitude, not a measurement of causal
 dependence. A model can attend to a lesion and still classify correctly from
 background context, and a diffuse map can indicate uncertainty as easily as
-attention. This project therefore treats Grad-CAM as a qualitative illustration and
-uses an intervention design to answer the causal question.
+attention. This project therefore treats Grad-CAM strictly as a post-hoc qualitative
+diagnostic and uses an intervention design to answer the causal question. By contrast,
+to suppress background clutter inside the network without external bounding-box
+detectors, Phase~III embeds a learnable differentiable spatial attention gate
+\cite{woo2018cbam, oktay2018attention} inside a ConvNeXt-V2 Global Response
+Normalization (GRN) backbone \cite{woo2023convnext}.
 
-\section{Calibration and selective prediction}
+\section{Calibration, Conformal Prediction, and OOD Detection}
 
 A classifier that reports a probability is only useful if that probability means
 something. Guo et al.\ \cite{guo2017} showed that modern networks are often
-overconfident, and that a temperature scaling parameter estimated on held-out data
-corrects much of the error. Selective prediction, in which the model abstains below
-a confidence threshold, converts a probability into an operating point: a coverage
-level and the accuracy retained at that coverage.
+overconfident, and that temperature scaling estimated on held-out validation data
+corrects much of the calibration error. Selective prediction, in which the model
+abstains below a confidence threshold, converts a probability into an operating point:
+a coverage level and the accuracy retained at that coverage.
 
-For a screening tool the relevant question is not average accuracy but retained
-accuracy at usable coverage. This project measures that directly rather than
-assuming a threshold works.
+When domain shift invalidates point probabilities, inductive split conformal prediction
+\cite{vovk2005algorithmic, angelopoulos2023} constructs distribution-free prediction sets
+with finite-sample target coverage $1 - \alpha$ via cumulative Adaptive Prediction Sets
+(APS) \cite{romano2020} and Regularized APS (RAPS) \cite{angelopoulos2021raps}. Finally,
+to reject non-plant inputs that lie outside the 38-class label space, Helmholtz free
+energy \cite{liu2020energy} trained with non-plant Outlier Exposure \cite{hendrycks2019}
+(using non-flora CIFAR-100 classes \cite{krizhevsky2009}) separates in-distribution
+foliage from held-out out-of-distribution suites such as DTD textures \cite{cimpoi2014},
+outperforming Maximum Softmax Probability (MSP) baselines \cite{hendrycks2017}.
 
 \section{Summary of the gap in prior work}
 

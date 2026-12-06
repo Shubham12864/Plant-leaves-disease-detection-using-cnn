@@ -84,15 +84,21 @@ The intervention design cost one afternoon and produced an interpretable number 
 an interval. For questions of the form ``what does this decision depend on'', it is
 the better instrument, and its result contradicted the qualitative reading.
 
-\section{What the system is worth}
+\section{What the baseline system was worth, and what Phase III repairs}
 
-On field images the reference model is correct about one time in five, is confident
-when it is wrong, does not know which classes it cannot handle, and cannot be
-repaired by thresholding. On curated images it is essentially perfect.
+On field images the baseline reference model is correct about one time in five, is
+confident when it is wrong, does not know which classes it cannot handle (25.42\,\%
+out-of-mapping predictions), and cannot be repaired by confidence thresholding. On
+curated images it is essentially perfect.
 
-A system with that profile has no deployment case. What it has is diagnostic value:
-it separates the part of the problem that is solved from the part that is not, and it
-identifies leaf appearance under field conditions as the remaining problem.
+Phase~III demonstrates that combining ConvNeXt-V2 GRN modulation, Stage-2 spatial
+saliency gating ($\bar{M}=0.3516$ on \path{PlantDoc/test}), hierarchical conditioning
+across 14 crop categories in 8 botanical families, domain-balanced zero-leakage
+co-training, and CIFAR-100 outlier exposure recovers field top-1 accuracy from
+20.85\,\% (five-seed EfficientNet-B0) to \textbf{68.22\,\%} on blind \path{PlantDoc/test}
+while cutting out-of-mapping predictions to \textbf{0.42\,\%}, reducing marginal ECE to
+\textbf{0.1089}, providing 98.73\,\% split conformal APS coverage, and achieving 0.9860
+macro OOD AUROC.
 
 \section{Implications for how this problem is reported}
 

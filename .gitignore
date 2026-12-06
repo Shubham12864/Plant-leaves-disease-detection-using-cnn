@@ -45,6 +45,13 @@ thesis/submission/build/
 .claude/
 
 # Kaggle scratch directories and inputs
-kaggle*
-kaggle input/
+/kaggle*/
+/kaggle input/
+/kaggle_input
+reports/phase1_spatial/kaggle_download/
+
+# Local AI skill license notices
+/.licenses/
 *.egg-info/
+*.npz
+*.pptx

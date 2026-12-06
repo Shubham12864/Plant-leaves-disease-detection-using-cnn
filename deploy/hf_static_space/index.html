@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Plant Leaf Disease Detection Using CNN</title>
-  <meta name="description" content="Pure 2D CNN (ConvNeXt-V2 with GRN) with Differentiable Saliency Gating and Conformal Risk Control running offline in-browser via WebGPU/WebAssembly.">
+  <meta name="description" content="Pure 2D CNN (ConvNeXt-V2 with GRN), Spatial Saliency Gating, Split Conformal Risk Control, and Helmholtz Free Energy OOD Detection across 14 crop species (8 botanical families) and 38 classes running offline in-browser via WebGPU/WebAssembly.">
   <meta name="theme-color" content="#16a34a">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="manifest" href="./manifest.json">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="preconnect" href="https://huggingface.co">
@@ -32,7 +34,9 @@
       --accent-hover: #16a34a;
       --accent-dim: rgba(34, 197, 94, 0.15);
       --warning: #f59e0b;
+      --warning-dim: rgba(245, 158, 11, 0.15);
       --danger: #ef4444;
+      --danger-dim: rgba(239, 68, 68, 0.15);
       --info: #3b82f6;
       --radius: 12px;
       --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -70,9 +74,9 @@
 
     header {
       text-align: center;
-      max-width: 900px;
-      margin: 0 auto 1.25rem auto;
-      padding-top: 0.75rem;
+      max-width: 1020px;
+      margin: 0 auto 1rem auto;
+      padding-top: 0.5rem;
     }
 
     h1 {
@@ -101,12 +105,29 @@
       border-color: rgba(34, 197, 94, 0.3);
       color: #86efac;
     }
+    .badge-warn {
+      background: var(--warning-dim);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+    .badge-danger {
+      background: var(--danger-dim);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
 
     .subtitle {
       color: var(--text-muted);
-      font-size: clamp(0.85rem, 0.75rem + 0.5vw, 1rem);
-      max-width: 750px;
-      margin: 0 auto;
+      font-size: clamp(0.85rem, 0.75rem + 0.5vw, 0.98rem);
+      max-width: 780px;
+      margin: 0 auto 0.75rem auto;
+    }
+
+    .benchmark-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.45rem;
     }
 
     .app-container {
@@ -189,6 +210,8 @@
       cursor: pointer;
       color: inherit;
       font: inherit;
+      min-width: 0;
+      overflow: hidden;
       transition: border-color 0.2s ease, transform 0.2s ease;
     }
     .sample-btn:hover, .sample-btn:focus-visible {
@@ -305,6 +328,21 @@
       margin-top: 2px;
     }
 
+    .abstain-alert {
+      background: var(--warning-dim);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      border-radius: 8px;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .abstain-alert.ood {
+      background: var(--danger-dim);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
     .conformal-box {
       background: #1f2937;
       padding: 0.75rem 1rem;
@@ -369,6 +407,12 @@
     }
     .advisory-row strong {
       color: #86efac;
+    }
+    .advisory-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 0.6rem;
     }
 
     #statusBanner {
@@ -450,14 +494,21 @@
   <header>
     <h1>🌿 Plant Leaf Disease Detection</h1>
     <p class="subtitle">
-      In-browser plant pathology diagnosis, spatial lesion saliency gating, and pathogen-specific treatment protocols.
+      In-browser pure 2D CNN (ConvNeXt-V2 with GRN) across <strong>14 crop species</strong> (<strong>8 botanical families</strong>) &amp; <strong>38 pathology classes</strong>, with spatial lesion gating, split conformal safety sets, and Helmholtz OOD rejection.
     </p>
+    <div class="benchmark-strip">
+      <span class="badge badge-accent">PlantVillage Test: 99.37% Acc (99.19% F1)</span>
+      <span class="badge badge-accent">PlantDoc Blind Test: 68.22% Acc · 85.17% Crop · 98.73% Consistency</span>
+      <span class="badge">APS (α = 0.05): 98.73% PD Coverage (q̂ = 0.9998)</span>
+      <span class="badge">Helmholtz OOD: 0.9860 AUROC vs PlantDoc (τ_E = -6.27)</span>
+      <span class="badge">Web-Hybrid INT8: 33.97 MB (-68.5%) · 65.3 ms CPU</span>
+    </div>
   </header>
 
   <div id="statusBanner" role="status" aria-live="polite">
     <div class="status-left">
       <div class="spinner" id="statusSpinner" aria-hidden="true"></div>
-      <span id="statusText">Initializing ONNX Runtime engine &amp; checking offline IndexedDB cache...</span>
+      <span id="statusText">Initializing ONNX Runtime engine, calibration config &amp; taxonomy bundle...</span>
     </div>
     <div class="status-controls">
       <progress id="downloadProgress" value="0" max="100" hidden></progress>
@@ -476,12 +527,12 @@
 
       <div class="dropzone" id="dropzone">
         <label for="fileInput" class="visually-hidden">Upload leaf image or take a camera photo</label>
-        <input type="file" id="fileInput" accept="image/*" capture="environment">
+        <input type="file" id="fileInput" accept="image/*">
         <p style="font-weight:600; font-size:0.95rem; margin-bottom:0.25rem;">Tap to take photo or drop leaf image</p>
-        <p style="color:var(--text-muted); font-size:0.8rem;">Center-cropped automatically to preserve aspect ratio</p>
+        <p style="color:var(--text-muted); font-size:0.8rem;">256 → 224 aspect-ratio-preserving center crop</p>
       </div>
 
-      <h3 class="section-subtitle">🧪 Or Try Benchmark Leaf Samples:</h3>
+      <h3 class="section-subtitle">🧪 Or Try PlantDoc/test Field Samples:</h3>
       <div class="samples-grid" id="samplesGrid">
         <button type="button" class="sample-btn" data-sample="samples/tomato_early_blight.jpg">
           <img src="samples/tomato_early_blight.jpg" alt="Tomato Early Blight" width="120" height="120">
@@ -526,14 +577,18 @@
         <span class="badge" id="latencyBadge">Latency: — ms</span>
       </div>
 
+      <div id="abstainAlert" class="abstain-alert" hidden></div>
+
       <div class="metric-grid">
         <div class="metric-tile">
           <div class="metric-label">Predicted Pathology</div>
           <div class="metric-val" id="topDiseaseName" style="color:#86efac;">—</div>
+          <div class="metric-sub" id="topDiseaseSubtext">38-class joint conditioned</div>
         </div>
         <div class="metric-tile">
-          <div class="metric-label">Botanical Crop Family</div>
+          <div class="metric-label">Crop Species &amp; Family</div>
           <div class="metric-val" id="topCropName">—</div>
+          <div class="metric-sub" id="topCropFamily">14 crops · 8 botanical families</div>
         </div>
         <div class="metric-tile">
           <div class="metric-label">Autonomous Saliency Gate</div>
@@ -550,10 +605,10 @@
       <div class="conformal-box">
         <div class="conformal-header">
           <strong style="font-size:0.85rem; color:#f3f4f6;">🛡️ Split Conformal Safe Set (95% Safety Guarantee)</strong>
-          <span class="badge badge-accent" id="conformalBadge">q̂ = 0.9822</span>
+          <span class="badge badge-accent" id="conformalBadge">q̂ = 0.9998</span>
         </div>
         <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.5rem;" id="conformalExplanation">
-          Adaptive Prediction Set using calibrated quantile q̂ = 0.9822 (showing up to top 5 candidates).
+          Adaptive Prediction Set (α = 0.05, q̂ = 0.9998; visual chips capped at 8, abstain flag when OOD or set size &gt; 5).
         </p>
         <div id="conformalTags" class="conformal-tags">
           <span style="font-size:0.8rem; color:var(--text-muted);">No diagnosis yet.</span>
@@ -578,113 +633,36 @@
     <p>
       <strong>Plant Leaf Disease Detection Using CNN</strong> |
       <a href="https://huggingface.co/Shubham12864/plant-leaf-disease-detection-using-cnn" target="_blank" rel="noopener noreferrer">Model Hub Repository</a> |
-      Offline-Ready WebAssembly / WebGPU Edge Client
+      14 Crop Species · 8 Botanical Families · 38 Pathology Classes · Offline WebGPU / WASM Edge Client
     </p>
   </footer>
 
   <script>
-    const CLASSES_38 = [
-      'Apple___Apple_scab', 'Apple___Black_rot', 'Apple___Cedar_apple_rust', 'Apple___healthy',
-      'Blueberry___healthy', 'Cherry_(including_sour)___Powdery_mildew', 'Cherry_(including_sour)___healthy',
-      'Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot', 'Corn_(maize)___Common_rust_',
-      'Corn_(maize)___Northern_Leaf_Blight', 'Corn_(maize)___healthy', 'Grape___Black_rot',
-      'Grape___Esca_(Black_Measles)', 'Grape___Leaf_blight_(Isariopsis_Leaf_Spot)', 'Grape___healthy',
-      'Orange___Haunglongbing_(Citrus_greening)', 'Peach___Bacterial_spot', 'Peach___healthy',
-      'Pepper,_bell___Bacterial_spot', 'Pepper,_bell___healthy', 'Potato___Early_blight',
-      'Potato___Late_blight', 'Potato___healthy', 'Raspberry___healthy', 'Soybean___healthy',
-      'Squash___Powdery_mildew', 'Strawberry___Leaf_scorch', 'Strawberry___healthy',
-      'Tomato___Bacterial_spot', 'Tomato___Early_blight', 'Tomato___Late_blight',
-      'Tomato___Leaf_Mold', 'Tomato___Septoria_leaf_spot', 'Tomato___Spider_mites Two-spotted_spider_mite',
-      'Tomato___Target_Spot', 'Tomato___Tomato_Yellow_Leaf_Curl_Virus', 'Tomato___Tomato_mosaic_virus',
-      'Tomato___healthy'
-    ];
+    const DEFAULT_CALIBRATION_CONFIG = {
+  "temperature": 1.1085022928057986,
+  "crop_temperature": 1.432203040071821,
+  "q_hat": 0.9997717598650574,
+  "energy_threshold": -6.269865916713212,
+  "conformal_method": "aps",
+  "alpha": 0.05
+};
 
-    const CROPS_14 = [
-      'Apple', 'Blueberry', 'Cherry_(including_sour)', 'Corn_(maize)', 'Grape',
-      'Orange', 'Peach', 'Pepper,_bell', 'Potato', 'Raspberry', 'Soybean',
-      'Squash', 'Strawberry', 'Tomato'
-    ];
+    const FALLBACK_TAXONOMY_BUNDLE = {"CLASSES_38": ["Apple___Apple_scab", "Apple___Black_rot", "Apple___Cedar_apple_rust", "Apple___healthy", "Blueberry___healthy", "Cherry_(including_sour)___Powdery_mildew", "Cherry_(including_sour)___healthy", "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot", "Corn_(maize)___Common_rust_", "Corn_(maize)___Northern_Leaf_Blight", "Corn_(maize)___healthy", "Grape___Black_rot", "Grape___Esca_(Black_Measles)", "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)", "Grape___healthy", "Orange___Haunglongbing_(Citrus_greening)", "Peach___Bacterial_spot", "Peach___healthy", "Pepper,_bell___Bacterial_spot", "Pepper,_bell___healthy", "Potato___Early_blight", "Potato___Late_blight", "Potato___healthy", "Raspberry___healthy", "Soybean___healthy", "Squash___Powdery_mildew", "Strawberry___Leaf_scorch", "Strawberry___healthy", "Tomato___Bacterial_spot", "Tomato___Early_blight", "Tomato___Late_blight", "Tomato___Leaf_Mold", "Tomato___Septoria_leaf_spot", "Tomato___Spider_mites Two-spotted_spider_mite", "Tomato___Target_Spot", "Tomato___Tomato_Yellow_Leaf_Curl_Virus", "Tomato___Tomato_mosaic_virus", "Tomato___healthy"], "CROPS_14": ["Apple", "Blueberry", "Cherry_(including_sour)", "Corn_(maize)", "Grape", "Orange", "Peach", "Pepper,_bell", "Potato", "Raspberry", "Soybean", "Squash", "Strawberry", "Tomato"], "BOTANICAL_FAMILIES_8": ["Cucurbitaceae", "Ericaceae", "Fabaceae", "Poaceae", "Rosaceae", "Rutaceae", "Solanaceae", "Vitaceae"], "CROP_TO_BOTANICAL_FAMILY": {"Apple": "Rosaceae", "Blueberry": "Ericaceae", "Cherry_(including_sour)": "Rosaceae", "Corn_(maize)": "Poaceae", "Grape": "Vitaceae", "Orange": "Rutaceae", "Peach": "Rosaceae", "Pepper,_bell": "Solanaceae", "Potato": "Solanaceae", "Raspberry": "Rosaceae", "Soybean": "Fabaceae", "Squash": "Cucurbitaceae", "Strawberry": "Rosaceae", "Tomato": "Solanaceae"}, "PLANTDOC_TO_PV_MAP": {"Apple Scab Leaf": "Apple___Apple_scab", "Apple leaf": "Apple___healthy", "Apple rust leaf": "Apple___Cedar_apple_rust", "Bell_pepper leaf": "Pepper,_bell___healthy", "Bell_pepper leaf spot": "Pepper,_bell___Bacterial_spot", "Blueberry leaf": "Blueberry___healthy", "Cherry leaf": "Cherry_(including_sour)___healthy", "Corn Gray leaf spot": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot", "Corn leaf blight": "Corn_(maize)___Northern_Leaf_Blight", "Corn rust leaf": "Corn_(maize)___Common_rust_", "Peach leaf": "Peach___healthy", "Potato leaf early blight": "Potato___Early_blight", "Potato leaf late blight": "Potato___Late_blight", "Raspberry leaf": "Raspberry___healthy", "Soyabean leaf": "Soybean___healthy", "Squash Powdery mildew leaf": "Squash___Powdery_mildew", "Strawberry leaf": "Strawberry___healthy", "Tomato Early blight leaf": "Tomato___Early_blight", "Tomato Septoria leaf spot": "Tomato___Septoria_leaf_spot", "Tomato leaf": "Tomato___healthy", "Tomato leaf bacterial spot": "Tomato___Bacterial_spot", "Tomato leaf late blight": "Tomato___Late_blight", "Tomato leaf mosaic virus": "Tomato___Tomato_mosaic_virus", "Tomato leaf yellow virus": "Tomato___Tomato_Yellow_Leaf_Curl_Virus", "Tomato mold leaf": "Tomato___Leaf_Mold", "Tomato two spotted spider mites leaf": "Tomato___Spider_mites Two-spotted_spider_mite", "grape leaf": "Grape___healthy", "grape leaf black rot": "Grape___Black_rot"}, "DISEASE_PROFILES_38": {"Apple___Apple_scab": {"display_name": "Apple Scab", "crop": "Apple", "botanical_family": "Rosaceae", "pathogen": "Venturia inaequalis", "kingdom_group": "True Fungus (Ascomycota)", "frac_irac_code": "FRAC 3 (DMI) / FRAC 11 (QoI) / FRAC 7 (SDHI) / FRAC M04 / FRAC M02", "target_site": "Fungal sterol 14-alpha-demethylase (CYP51A1, UniProt Q9P330) in ergosterol biosynthesis and mitochondrial Complex III Qo site (Cytochrome b COB, UniProt O48334)", "organic": "Apply wettable sulfur (FRAC M02), lime sulfur, or low-rate fixed copper hydroxide (PubChem CID 164826, FRAC M01) from green tip through primary ascospore ejection windows (avoid sulfur above 30°C or on sulfur-sensitive cultivars).", "chemical": "Rotate FRAC 3 DMI fungicides (difenoconazole PubChem CID 86173 or myclobutanil PubChem CID 6336) with FRAC 11 QoI (azoxystrobin PubChem CID 3034285 or trifloxystrobin) or FRAC 7 SDHI, tank-mixed with multi-site captan (PubChem CID 8606, FRAC M04).", "cultural": "Shred, rake, or treat fallen autumn apple leaves with 5% urea to accelerate decomposition and reduce overwintering pseudothecia; prune for open canopy airflow and plant Rvi6 (Vf) resistant cultivars.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Apple___Black_rot": {"display_name": "Black Rot", "crop": "Apple", "botanical_family": "Rosaceae", "pathogen": "Botryosphaeria obtusa (syn. Diplodia seriata)", "kingdom_group": "True Fungus (Ascomycota)", "frac_irac_code": "FRAC 11 (QoI) / FRAC 3 (DMI) / FRAC M04 / FRAC M02", "target_site": "Mitochondrial Complex III Qo site (cytochrome b) and fungal sterol 14-alpha-demethylase (CYP51) in ergosterol biosynthesis", "organic": "Prune out fire-blight-killed twigs and bark cankers during dormancy, remove all mummified fruit, and apply wettable sulfur (FRAC M02) or labeled copper hydroxide (PubChem CID 164826) at pre-bloom timings.", "chemical": "Apply registered FRAC 11 QoI (trifloxystrobin or azoxystrobin PubChem CID 3034285) rotated with FRAC 3 DMI (difenoconazole PubChem CID 86173) and tank-mixed with captan (PubChem CID 8606, FRAC M04) from petal fall through summer cover sprays.", "cultural": "Excise dead wood and sunken bark cankers 15–20 cm below discolored tissue, remove mummified fruit from trees and orchard floor, and control wood-boring insects.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Apple___Cedar_apple_rust": {"display_name": "Cedar Apple Rust", "crop": "Apple", "botanical_family": "Rosaceae", "pathogen": "Gymnosporangium juniperi-virginianae", "kingdom_group": "True Fungus (Basidiomycota)", "frac_irac_code": "FRAC 3 (DMI) / FRAC 11 (QoI) / FRAC 7 (SDHI) / FRAC M02", "target_site": "Fungal sterol 14-alpha-demethylase (CYP51) in ergosterol biosynthesis and mitochondrial Complex III Qo / Complex II SDH", "organic": "Apply wettable sulfur (FRAC M02) or neem oil protectively from pink bud through 2–3 weeks post-petal fall while juniper telial galls release basidiospores.", "chemical": "Apply FRAC 3 DMI fungicides (myclobutanil PubChem CID 6336, difenoconazole PubChem CID 86173, or tebuconazole PubChem CID 86102) or FRAC 11/FRAC 7 premixes from tight cluster through petal fall; copper alone provides weak rust control.", "cultural": "Remove winter telial galls from nearby eastern red cedar (Juniperus virginiana) before spring rains, separate apple blocks from wild junipers where feasible, and plant rust-resistant cultivars.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Apple___healthy": {"display_name": "Healthy", "crop": "Apple", "botanical_family": "Rosaceae", "pathogen": "None (Healthy host foliage)", "kingdom_group": "Healthy", "frac_irac_code": "None (No active intervention required)", "target_site": "None", "organic": "Apple foliage appears healthy. Maintain living soil organic matter, compost, and beneficial rhizosphere microbes without unnecessary bio-pesticides.", "chemical": "No fungicide, bactericide, or miticide required. Maintain soil-test-guided balanced macro- and micronutrient fertility.", "cultural": "Maintain dormant pruning for light penetration, autumn leaf-litter sanitation, and weekly scouting from green tip through summer cover.", "regulatory_note": "No pesticide application warranted on healthy foliage. For any future preventive input, verify local registration, PHI, REI, and PPE, and avoid banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Blueberry___healthy": {"display_name": "Healthy", "crop": "Blueberry", "botanical_family": "Ericaceae", "pathogen": "None (Healthy host foliage)", "kingdom_group": "Healthy", "frac_irac_code": "None (No active intervention required)", "target_site": "None", "organic": "Blueberry foliage appears healthy. Maintain living soil organic matter, compost, and beneficial rhizosphere microbes without unnecessary bio-pesticides.", "chemical": "No fungicide, bactericide, or miticide required. Maintain soil-test-guided balanced macro- and micronutrient fertility.", "cultural": "Maintain acidic soil pH (4.5–5.5), pine-bark mulch, drip irrigation, and annual dormant removal of older canes.", "regulatory_note": "No pesticide application warranted on healthy foliage. For any future preventive input, verify local registration, PHI, REI, and PPE, and avoid banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Cherry_(including_sour)___Powdery_mildew": {"display_name": "Powdery Mildew", "crop": "Cherry_(including_sour)", "botanical_family": "Rosaceae", "pathogen": "Podosphaera clandestina", "kingdom_group": "True Fungus (Ascomycota)", "frac_irac_code": "FRAC 3 (DMI) / FRAC 11 (QoI) / FRAC 7 (SDHI) / FRAC NC / FRAC M02", "target_site": "Fungal sterol 14-alpha-demethylase (CYP51, cf. powdery mildew CYP51 UniProt O14442) and mitochondrial Complex III Qo / Complex II SDH", "organic": "Apply potassium bicarbonate, wettable sulfur (FRAC M02; verify cherry cultivar tolerance below 30°C), or horticultural mineral oil across both upper and lower leaf surfaces starting at shuck split.", "chemical": "Rotate FRAC 3 DMI (myclobutanil PubChem CID 6336 or tebuconazole PubChem CID 86102), FRAC 11 QoI (azoxystrobin PubChem CID 3034285 or trifloxystrobin), and FRAC 7 SDHI (fluopyram/boscalid) to delay resistance.", "cultural": "Prune water sprouts and dense interior shoots for sunlight and ventilation, avoid excessive nitrogen flush, and disk or compost overwintered leaf litter.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Cherry_(including_sour)___healthy": {"display_name": "Healthy", "crop": "Cherry_(including_sour)", "botanical_family": "Rosaceae", "pathogen": "None (Healthy host foliage)", "kingdom_group": "Healthy", "frac_irac_code": "None (No active intervention required)", "target_site": "None", "organic": "Cherry (Including Sour) foliage appears healthy. Maintain living soil organic matter, compost, and beneficial rhizosphere microbes without unnecessary bio-pesticides.", "chemical": "No fungicide, bactericide, or miticide required. Maintain soil-test-guided balanced macro- and micronutrient fertility.", "cultural": "Prune for open vase/central-leader airflow, manage orchard floor weed competition, and inspect young shoots for early mildew or shot-hole.", "regulatory_note": "No pesticide application warranted on healthy foliage. For any future preventive input, verify local registration, PHI, REI, and PPE, and avoid banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": {"display_name": "Cercospora Leaf Spot (Gray Leaf Spot)", "crop": "Corn_(maize)", "botanical_family": "Poaceae", "pathogen": "Cercospora zeae-maydis", "kingdom_group": "True Fungus (Ascomycota)", "frac_irac_code": "FRAC 11 (QoI) / FRAC 3 (DMI) / FRAC 7 (SDHI)", "target_site": "Fungal sterol 14-alpha-demethylase (CYP51, cf. Cercospora CYP51 UniProt G9HVA3) and mitochondrial Complex III Qo / Complex II SDH", "organic": "Rotate out of continuous maize, plant certified disease-free resistant hybrids, and use labeled Bacillus-based bio-fungicides on high-value sweet corn before silking.", "chemical": "Apply dual-mode true-fungal premixes of FRAC 11 QoI (azoxystrobin PubChem CID 3034285) + FRAC 3 DMI (difenoconazole PubChem CID 86173 or tebuconazole PubChem CID 86102) or FRAC 7 SDHI between VT and R2 when lesions reach action thresholds; never apply oomycete-only FRAC 40/21 fungicides.", "cultural": "Rotate maize with non-host broadleaf crops (e.g., soybean or legumes) for 1–2 seasons, incorporate or manage infested surface corn stover, and select hybrids with strong gray leaf spot tolerance.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Corn_(maize)___Common_rust_": {"display_name": "Common Rust", "crop": "Corn_(maize)", "botanical_family": "Poaceae", "pathogen": "Puccinia sorghi", "kingdom_group": "True Fungus (Basidiomycota)", "frac_irac_code": "FRAC 3 (DMI) / FRAC 11 (QoI) / FRAC 7 (SDHI)", "target_site": "Fungal sterol 14-alpha-demethylase (CYP51, UniProt A0A0L6V548) and mitochondrial Complex III Qo (Cytochrome b cytb, UniProt Q1ADE0)", "organic": "Plant Rp-resistant sweet/field corn hybrids and apply labeled wettable sulfur (FRAC M02) or neem-based sprays early on susceptible sweet corn if cool humid nights favor pustule buildup.", "chemical": "Apply FRAC 3 DMI (tebuconazole PubChem CID 86102 or difenoconazole PubChem CID 86173) combined or rotated with FRAC 11 QoI (azoxystrobin PubChem CID 3034285) or FRAC 7 SDHI when early pustules cross economic thresholds.", "cultural": "Select hybrids carrying Rp resistance genes, plant early to escape peak windborne urediniospore influx, and suppress nearby Oxalis spp. alternate hosts where practical.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Corn_(maize)___Northern_Leaf_Blight": {"display_name": "Northern Leaf Blight", "crop": "Corn_(maize)", "botanical_family": "Poaceae", "pathogen": "Exserohilum turcicum (syn. Setosphaeria turcica)", "kingdom_group": "True Fungus (Ascomycota)", "frac_irac_code": "FRAC 11 (QoI) + FRAC 3 (DMI) / FRAC 7 (SDHI)", "target_site": "Fungal mitochondrial Complex III Qo site (cytochrome bc1, cf. UniProt R0IQ09), Complex II succinate dehydrogenase (cf. UniProt R0KR56), and sterol 14-alpha-demethylase (CYP51)", "organic": "Plant resistant maize hybrids (Ht genes or polygenic resistance), manage overwintering maize residue, and apply labeled Bacillus subtilis bio-fungicides on high-value sweet corn prior to tasseling.", "chemical": "Apply dual-mode true-fungal combinations of FRAC 11 QoI (azoxystrobin PubChem CID 3034285) + FRAC 3 DMI (difenoconazole PubChem CID 86173 or tebuconazole PubChem CID 86102) or FRAC 7 SDHI around VT–R1 when cigar-shaped lesions approach the ear leaf. Do NOT use oomycete-only FRAC 40 mandipropamid or FRAC 21 cyazofamid.", "cultural": "Use resistant maize hybrids, rotate out of maize/Poaceae hosts into soybean or broadleaf crops for 1–2 seasons, and shred or incorporate surface maize residue where E. turcicum conidia overwinter.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Corn_(maize)___healthy": {"display_name": "Healthy", "crop": "Corn_(maize)", "botanical_family": "Poaceae", "pathogen": "None (Healthy host foliage)", "kingdom_group": "Healthy", "frac_irac_code": "None (No active intervention required)", "target_site": "None", "organic": "Corn (Maize) foliage appears healthy. Maintain living soil organic matter, compost, and beneficial rhizosphere microbes without unnecessary bio-pesticides.", "chemical": "No fungicide, bactericide, or miticide required. Maintain soil-test-guided balanced macro- and micronutrient fertility.", "cultural": "Maintain Poaceae-to-broadleaf crop rotation (e.g., corn–soybean), balanced nitrogen split-timing, and routine ear-leaf scouting before VT.", "regulatory_note": "No pesticide application warranted on healthy foliage. For any future preventive input, verify local registration, PHI, REI, and PPE, and avoid banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Grape___Black_rot": {"display_name": "Black Rot", "crop": "Grape", "botanical_family": "Vitaceae", "pathogen": "Guignardia bidwellii (syn. Phyllosticta ampelicida)", "kingdom_group": "True Fungus (Ascomycota)", "frac_irac_code": "FRAC 3 (DMI) / FRAC 11 (QoI) / FRAC M04 / FRAC M02", "target_site": "Fungal sterol 14-alpha-demethylase (CYP51) and mitochondrial Complex III Qo site (cytochrome b)", "organic": "Remove all mummified berries during winter pruning and apply wettable sulfur (FRAC M02; verify Vitis cultivar safety) or fixed copper hydroxide (PubChem CID 164826, FRAC M01) preventively around pre-bloom.", "chemical": "Apply FRAC 3 DMI (myclobutanil PubChem CID 6336, difenoconazole PubChem CID 86173, or tebuconazole PubChem CID 86102) rotated with FRAC 11 QoI (azoxystrobin PubChem CID 3034285) and tank-mixed with captan (PubChem CID 8606, FRAC M04) from 10–15 cm shoots through 4–5 weeks post-bloom.", "cultural": "Sanitize and destroy all berry mummies, tendrils, and cane lesions during dormant pruning; tuck shoots and pull leaves around fruiting zones to accelerate drying.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Grape___Esca_(Black_Measles)": {"display_name": "Esca (Black Measles)", "crop": "Grape", "botanical_family": "Vitaceae", "pathogen": "Phaeomoniella chlamydospora / Phaeoacremonium minimum / Fomitiporia mediterranea", "kingdom_group": "True Fungus (Ascomycota / Basidiomycota wood-trunk complex)", "frac_irac_code": "Biological wound protectant (Trichoderma spp.) / Registered pruning-wound sealant", "target_site": "Xylem-colonizing fungal wood-decay complex (no curative foliar fungicide target; competitive colonization of pruning wounds by Trichoderma)", "organic": "Apply Trichoderma atroviride or Trichoderma asperellum wound protectants immediately onto fresh pruning cuts to competitively block vascular pathogen entry.", "chemical": "No foliar fungicide reverses established Esca vascular wood rot. Seal and protect fresh pruning wounds promptly with labeled wound-protectant pastes/coatings and flag affected vines.", "cultural": "Prune in late winter exclusively during dry weather (never before forecasted rain), minimize large cuts, perform remedial trunk renewal below necrotic vascular tissue, and burn infected cordons/wood.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": {"display_name": "Leaf Blight (Isariopsis Leaf Spot)", "crop": "Grape", "botanical_family": "Vitaceae", "pathogen": "Pseudocercospora vitis (syn. Isariopsis clavispora)", "kingdom_group": "True Fungus (Ascomycota)", "frac_irac_code": "FRAC M01 (Copper) / FRAC 3 (DMI) / FRAC 11 (QoI)", "target_site": "Multi-site Cu2+ thiol/enzyme disruption (PubChem CID 164826); fungal sterol 14-alpha-demethylase (CYP51) and mitochondrial Complex III Qo site (cytochrome b)", "organic": "Apply fixed copper hydroxide (PubChem CID 164826, FRAC M01) or Bacillus subtilis bio-fungicides preventively during warm, humid mid-to-late summer vineyard conditions.", "chemical": "Rotate FRAC 3 DMI (difenoconazole PubChem CID 86173 or tebuconazole PubChem CID 86102) with FRAC 11 QoI (azoxystrobin PubChem CID 3034285) or copper protectants. Do NOT use oomycete-only FRAC 40 mandipropamid or FRAC 21 cyazofamid, and note grape is a perennial vineyard crop (do not prescribe annual crop rotation).", "cultural": "Maintain perennial vineyard canopy airflow through shoot positioning and leaf thinning, perform dormant sanitation by shredding or removing fallen infected leaves, and avoid overhead irrigation.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Grape___healthy": {"display_name": "Healthy", "crop": "Grape", "botanical_family": "Vitaceae", "pathogen": "None (Healthy host foliage)", "kingdom_group": "Healthy", "frac_irac_code": "None (No active intervention required)", "target_site": "None", "organic": "Grape foliage appears healthy. Maintain living soil organic matter, compost, and beneficial rhizosphere microbes without unnecessary bio-pesticides.", "chemical": "No fungicide, bactericide, or miticide required. Maintain soil-test-guided balanced macro- and micronutrient fertility.", "cultural": "Maintain open trellis canopy airflow, winter dormant spur/cane sanitation, and drip irrigation tailored to vineyard soil moisture.", "regulatory_note": "No pesticide application warranted on healthy foliage. For any future preventive input, verify local registration, PHI, REI, and PPE, and avoid banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Orange___Haunglongbing_(Citrus_greening)": {"display_name": "Huanglongbing (Citrus Greening)", "crop": "Orange", "botanical_family": "Rutaceae", "pathogen": "Candidatus Liberibacter asiaticus (vectored by Diaphorina citri)", "kingdom_group": "Bacteria (Alphaproteobacteria)", "frac_irac_code": "IRAC 28 / IRAC 4D / IRAC 23 (Vector ACP control; no curative bactericide)", "target_site": "Phloem-limited bacterium (no curative foliar bactericide); vector sprays target Asian citrus psyllid (Diaphorina citri) ryanodine, nicotinic, or acetyl-CoA carboxylase sites", "organic": "No chemical or organic spray cures HLB. Suppress Asian citrus psyllid (Diaphorina citri) vectors on young flush with kaolin clay particle films, horticultural oils, and Tamarixia radiata biological control.", "chemical": "Fungicides do not affect HLB. Coordinate area-wide quarantine psyllid control using labeled selective insecticides (e.g., IRAC 28 cyantraniliprole or IRAC 4D flupyradifurone outside bloom) combined with targeted foliar Zn, Mn, and Fe micronutrient nutrition to sustain tree vigor.", "cultural": "Plant certified HLB-free screened-nursery trees, scout tender flush weekly for psyllids, comply strictly with regional citrus quarantine and infected-tree removal rules, and maintain perimeter windbreaks.", "regulatory_note": "Mandatory citrus quarantine compliance applies in HLB-regulated zones; verify local registration, pollinator-protection bloom restrictions, PHI, PPE, and avoid banned actives (e.g., imidacloprid or unauthorized antibiotic injections where prohibited)."}, "Peach___Bacterial_spot": {"display_name": "Bacterial Spot", "crop": "Peach", "botanical_family": "Rosaceae", "pathogen": "Xanthomonas arboricola pv. pruni", "kingdom_group": "Bacteria (Gammaproteobacteria)", "frac_irac_code": "FRAC M01 (Copper bactericide)", "target_site": "Multi-site Cu2+ protein/membrane disruption (FRAC M01, PubChem CID 164826)", "organic": "Apply fixed copper hydroxide (PubChem CID 164826, FRAC M01) at dormant/delayed-dormant timings and low-rate copper or Bacillus amyloliquefaciens bio-bactericides early in wet spring weather (high copper rates on peach leaves cause phytotoxic shot-hole).", "chemical": "True-fungal fungicides are ineffective against bacteria. Use labeled fixed copper hydroxide (PubChem CID 164826) at crop-safe foliar/dormant rates per regional stone-fruit guidelines; avoid mancozeb mixes and agricultural antibiotics (e.g., oxytetracycline/streptomycin) where prohibited.", "cultural": "Plant bacterial-spot-resistant peach cultivars, avoid wind-exposed sandy sites that cause leaf abrasion, prune for rapid canopy drying, and maintain balanced nitrogen nutrition.", "regulatory_note": "Verify local stone-fruit copper phytotoxicity tolerances, seasonal copper caps, PHI, REI, and PPE; avoid mancozeb and agricultural antibiotics where banned or restricted."}, "Peach___healthy": {"display_name": "Healthy", "crop": "Peach", "botanical_family": "Rosaceae", "pathogen": "None (Healthy host foliage)", "kingdom_group": "Healthy", "frac_irac_code": "None (No active intervention required)", "target_site": "None", "organic": "Peach foliage appears healthy. Maintain living soil organic matter, compost, and beneficial rhizosphere microbes without unnecessary bio-pesticides.", "chemical": "No fungicide, bactericide, or miticide required. Maintain soil-test-guided balanced macro- and micronutrient fertility.", "cultural": "Maintain open-center pruning for sunlight and rapid dew drying, control groundcover weeds, and monitor spring shoots for peach leaf curl or bacterial spot.", "regulatory_note": "No pesticide application warranted on healthy foliage. For any future preventive input, verify local registration, PHI, REI, and PPE, and avoid banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Pepper,_bell___Bacterial_spot": {"display_name": "Bacterial Spot", "crop": "Pepper,_bell", "botanical_family": "Solanaceae", "pathogen": "Xanthomonas euvesicatoria / X. perforans / X. vesicatoria / X. gardneri", "kingdom_group": "Bacteria (Gammaproteobacteria)", "frac_irac_code": "FRAC M01 (Copper bactericide) / FRAC P01 (SAR inducer)", "target_site": "Multi-site Cu2+ protein/membrane disruption (FRAC M01, PubChem CID 164826); salicylic-acid SAR pathway priming (FRAC P01 where labeled)", "organic": "Apply fixed copper hydroxide (PubChem CID 164826, FRAC M01) combined with Bacillus amyloliquefaciens bio-bactericide every 7–10 days during warm, rainy weather.", "chemical": "True-fungal sterol/respiration fungicides do not control bacteria. Apply labeled fixed copper hydroxide (PubChem CID 164826) or acibenzolar-S-methyl (FRAC P01) where registered; do not rely on agricultural antibiotics or copper-mancozeb mixes where prohibited or compromised by resistance.", "cultural": "Use hot-water-treated, pathogen-free certified seed and transplants, maintain a 2–3 year non-solanaceous crop rotation, switch to drip irrigation, and never work rows while foliage is wet.", "regulatory_note": "Verify local registration, seasonal copper limits, PHI, REI, and PPE; avoid mancozeb and agricultural antibiotics (e.g., streptomycin/oxytetracycline) where banned or restricted."}, "Pepper,_bell___healthy": {"display_name": "Healthy", "crop": "Pepper,_bell", "botanical_family": "Solanaceae", "pathogen": "None (Healthy host foliage)", "kingdom_group": "Healthy", "frac_irac_code": "None (No active intervention required)", "target_site": "None", "organic": "Bell Pepper foliage appears healthy. Maintain living soil organic matter, compost, and beneficial rhizosphere microbes without unnecessary bio-pesticides.", "chemical": "No fungicide, bactericide, or miticide required. Maintain soil-test-guided balanced macro- and micronutrient fertility.", "cultural": "Use 2–3 year non-solanaceous crop rotation, drip irrigation with mulch, and weekly lower-leaf scouting for bacterial or thrips damage.", "regulatory_note": "No pesticide application warranted on healthy foliage. For any future preventive input, verify local registration, PHI, REI, and PPE, and avoid banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Potato___Early_blight": {"display_name": "Early Blight", "crop": "Potato", "botanical_family": "Solanaceae", "pathogen": "Alternaria solani", "kingdom_group": "True Fungus (Ascomycota)", "frac_irac_code": "FRAC 11 (QoI) / FRAC 3 (DMI) / FRAC 7 (SDHI) / FRAC M01", "target_site": "Fungal chitin/ergosterol pathways: Sterol 14-alpha-demethylase (CYP51, cf. UniProt A0A6B9DHB4), mitochondrial Complex III Qo site (Cytochrome b cytb, UniProt Q1ADD4), and Complex II succinate dehydrogenase (SdhB/SdhD, UniProt S5TR70 / S5UGK3)", "organic": "Apply Bacillus subtilis or Bacillus amyloliquefaciens bio-fungicides or fixed copper hydroxide (PubChem CID 164826, FRAC M01) when concentric target-ring lesions appear on lower leaves.", "chemical": "Rotate true-fungal modes of action across FRAC 11 QoI (azoxystrobin, PubChem CID 3034285, monitoring for F129L resistance), FRAC 3 DMI (difenoconazole, PubChem CID 86173), and FRAC 7 SDHI (boscalid/fluopyram); never apply oomycete-only FRAC 40 CAAs (mandipropamid) or FRAC 21 QiIs (cyazofamid).", "cultural": "Rotate out of Solanaceae for 2–3 years, maintain adequate nitrogen/potassium fertility to prevent premature senescence, bury/remove haulms, and irrigate early in the day.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Potato___Late_blight": {"display_name": "Late Blight", "crop": "Potato", "botanical_family": "Solanaceae", "pathogen": "Phytophthora infestans", "kingdom_group": "Oomycete (Stramenopila)", "frac_irac_code": "FRAC 40 (CAA) / FRAC 21 (QiI) / FRAC M01 (Inorganic)", "target_site": "Oomycete cellulose/beta-glucan cell wall synthesis via Cellulose synthase 3 (PiCesA3, UniProt A5A5Z5; Gly1105 locus) and mitochondrial Complex III Qi site (Cytochrome b, UniProt Q9T253)", "organic": "Apply fixed copper hydroxide (PubChem CID 164826, FRAC M01) preventively ahead of cool, wet weather; immediately remove and bag infected foliage to curb sporangial spread.", "chemical": "Oomycetes have cellulose/beta-glucan cell walls and lack ergosterol, so true-fungal DMIs (FRAC 3) are ineffective. Rotate FRAC 40 CAA mandipropamid (PubChem CID 11292824, targeting PiCesA3) with FRAC 21 QiI cyazofamid (PubChem CID 9862076, targeting cytochrome b Qi site) alongside a registered multi-site protectant.", "cultural": "Maintain a 3-year non-solanaceous crop rotation, plant certified blight-free seed tubers, hill soil well to protect developing tubers from sporangia, destroy cull piles/volunteers, and desiccate vines prior to harvest.", "regulatory_note": "Verify local registration, seasonal copper accumulation caps, PHI, REI, and PPE; strictly observe FRAC 40/21 consecutive-spray limits and avoid chlorothalonil or mancozeb where banned."}, "Potato___healthy": {"display_name": "Healthy", "crop": "Potato", "botanical_family": "Solanaceae", "pathogen": "None (Healthy host foliage)", "kingdom_group": "Healthy", "frac_irac_code": "None (No active intervention required)", "target_site": "None", "organic": "Potato foliage appears healthy. Maintain living soil organic matter, compost, and beneficial rhizosphere microbes without unnecessary bio-pesticides.", "chemical": "No fungicide, bactericide, or miticide required. Maintain soil-test-guided balanced macro- and micronutrient fertility.", "cultural": "Use certified disease-free seed tubers, maintain 3-year non-solanaceous crop rotation, hill rows properly, and scout continuously during cool humid blight-favorable weather.", "regulatory_note": "No pesticide application warranted on healthy foliage. For any future preventive input, verify local registration, PHI, REI, and PPE, and avoid banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Raspberry___healthy": {"display_name": "Healthy", "crop": "Raspberry", "botanical_family": "Rosaceae", "pathogen": "None (Healthy host foliage)", "kingdom_group": "Healthy", "frac_irac_code": "None (No active intervention required)", "target_site": "None", "organic": "Raspberry foliage appears healthy. Maintain living soil organic matter, compost, and beneficial rhizosphere microbes without unnecessary bio-pesticides.", "chemical": "No fungicide, bactericide, or miticide required. Maintain soil-test-guided balanced macro- and micronutrient fertility.", "cultural": "Remove spent floricanes promptly after harvest, thin primocanes for trellis airflow, irrigate at the root zone, and maintain well-drained raised beds.", "regulatory_note": "No pesticide application warranted on healthy foliage. For any future preventive input, verify local registration, PHI, REI, and PPE, and avoid banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Soybean___healthy": {"display_name": "Healthy", "crop": "Soybean", "botanical_family": "Fabaceae", "pathogen": "None (Healthy host foliage)", "kingdom_group": "Healthy", "frac_irac_code": "None (No active intervention required)", "target_site": "None", "organic": "Soybean foliage appears healthy. Maintain living soil organic matter, compost, and beneficial rhizosphere microbes without unnecessary bio-pesticides.", "chemical": "No fungicide, bactericide, or miticide required. Maintain soil-test-guided balanced macro- and micronutrient fertility.", "cultural": "Rotate soybean with Poaceae crops (e.g., maize/wheat), verify healthy Bradyrhizobium root nodulation, and scout mid-canopy leaves through R1–R5.", "regulatory_note": "No pesticide application warranted on healthy foliage. For any future preventive input, verify local registration, PHI, REI, and PPE, and avoid banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Squash___Powdery_mildew": {"display_name": "Powdery Mildew", "crop": "Squash", "botanical_family": "Cucurbitaceae", "pathogen": "Podosphaera xanthii / Erysiphe cichoracearum", "kingdom_group": "True Fungus (Ascomycota)", "frac_irac_code": "FRAC 3 (DMI) / FRAC 7 (SDHI) / FRAC U06 / FRAC NC / FRAC M02", "target_site": "Fungal sterol 14-alpha-demethylase (CYP51, cf. UniProt O14442) and mitochondrial Complex II succinate dehydrogenase (SDH)", "organic": "Apply potassium bicarbonate, wettable sulfur (FRAC M02; verify cucurbit cultivar safety below 30°C), or horticultural/neem oil thoroughly across both upper and lower leaf surfaces at first colony detection.", "chemical": "Rotate FRAC 3 DMI (myclobutanil PubChem CID 6336 or difenoconazole PubChem CID 86173), FRAC 7 SDHI (boscalid/fluopyram), and FRAC U06 (cyflufenamid); verify regional QoI (FRAC 11) resistance before use in cucurbit powdery mildew.", "cultural": "Select powdery-mildew-resistant (PMR) squash varieties, widen spacing for full sunlight and airflow, avoid excess nitrogen flush, and destroy spent vines promptly after harvest.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Strawberry___Leaf_scorch": {"display_name": "Leaf Scorch", "crop": "Strawberry", "botanical_family": "Rosaceae", "pathogen": "Diplocarpon earlianum", "kingdom_group": "True Fungus (Ascomycota)", "frac_irac_code": "FRAC M04 / FRAC 3 (DMI) / FRAC 11 (QoI) / FRAC M01", "target_site": "Multi-site thiol inactivation (captan PubChem CID 8606 / copper PubChem CID 164826); fungal CYP51 (FRAC 3) and Complex III Qo (FRAC 11)", "organic": "Apply fixed copper hydroxide (PubChem CID 164826, FRAC M01) or Bacillus bio-fungicides during early spring leaf expansion and post-harvest bed renovation.", "chemical": "Apply registered captan (PubChem CID 8606, FRAC M04) rotated with FRAC 3 DMI (myclobutanil PubChem CID 6336) or FRAC 11 QoI (azoxystrobin PubChem CID 3034285) at labeled spring/post-renovation timings.", "cultural": "Plant certified pathogen-free plugs, mow and remove old infected foliage at post-harvest renovation, avoid dense matted beds, and use drip irrigation with straw mulch.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Strawberry___healthy": {"display_name": "Healthy", "crop": "Strawberry", "botanical_family": "Rosaceae", "pathogen": "None (Healthy host foliage)", "kingdom_group": "Healthy", "frac_irac_code": "None (No active intervention required)", "target_site": "None", "organic": "Strawberry foliage appears healthy. Maintain living soil organic matter, compost, and beneficial rhizosphere microbes without unnecessary bio-pesticides.", "chemical": "No fungicide, bactericide, or miticide required. Maintain soil-test-guided balanced macro- and micronutrient fertility.", "cultural": "Maintain raised-bed drainage, clean straw mulch to suppress rain-splash, drip irrigation, and post-harvest foliage renovation.", "regulatory_note": "No pesticide application warranted on healthy foliage. For any future preventive input, verify local registration, PHI, REI, and PPE, and avoid banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Tomato___Bacterial_spot": {"display_name": "Bacterial Spot", "crop": "Tomato", "botanical_family": "Solanaceae", "pathogen": "Xanthomonas euvesicatoria / X. perforans / X. vesicatoria / X. gardneri", "kingdom_group": "Bacteria (Gammaproteobacteria)", "frac_irac_code": "FRAC M01 (Copper bactericide) / FRAC P01 (SAR inducer)", "target_site": "Multi-site Cu2+ protein/membrane disruption (FRAC M01, PubChem CID 164826); salicylic-acid SAR pathway priming (FRAC P01 where labeled)", "organic": "Apply fixed copper hydroxide (PubChem CID 164826, FRAC M01) combined with Bacillus amyloliquefaciens bio-bactericide every 7–10 days during warm, rainy weather.", "chemical": "True-fungal sterol/respiration fungicides do not control bacteria. Apply labeled fixed copper hydroxide (PubChem CID 164826) or acibenzolar-S-methyl (FRAC P01) where registered; do not rely on agricultural antibiotics or copper-mancozeb mixes where prohibited or compromised by resistance.", "cultural": "Use hot-water-treated, pathogen-free certified seed and transplants, maintain a 2–3 year non-solanaceous crop rotation, switch to drip irrigation, and never work rows while foliage is wet.", "regulatory_note": "Verify local registration, seasonal copper limits, PHI, REI, and PPE; avoid mancozeb and agricultural antibiotics (e.g., streptomycin/oxytetracycline) where banned or restricted."}, "Tomato___Early_blight": {"display_name": "Early Blight", "crop": "Tomato", "botanical_family": "Solanaceae", "pathogen": "Alternaria solani", "kingdom_group": "True Fungus (Ascomycota)", "frac_irac_code": "FRAC 11 (QoI) / FRAC 3 (DMI) / FRAC 7 (SDHI) / FRAC M01", "target_site": "Fungal chitin/ergosterol pathways: Sterol 14-alpha-demethylase (CYP51, cf. UniProt A0A6B9DHB4), mitochondrial Complex III Qo site (Cytochrome b cytb, UniProt Q1ADD4), and Complex II succinate dehydrogenase (SdhB/SdhD, UniProt S5TR70 / S5UGK3)", "organic": "Apply Bacillus subtilis or Bacillus amyloliquefaciens bio-fungicides or fixed copper hydroxide (PubChem CID 164826, FRAC M01) when concentric target-ring lesions appear on lower leaves.", "chemical": "Rotate true-fungal modes of action across FRAC 11 QoI (azoxystrobin, PubChem CID 3034285, monitoring for F129L resistance), FRAC 3 DMI (difenoconazole, PubChem CID 86173), and FRAC 7 SDHI (boscalid/fluopyram); never apply oomycete-only FRAC 40 CAAs (mandipropamid) or FRAC 21 QiIs (cyazofamid).", "cultural": "Stake/trellis and mulch tomatoes to block soil splash, prune lower senescing leaves, rotate 2–3 years out of Solanaceae, and irrigate at the root zone.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Tomato___Late_blight": {"display_name": "Late Blight", "crop": "Tomato", "botanical_family": "Solanaceae", "pathogen": "Phytophthora infestans", "kingdom_group": "Oomycete (Stramenopila)", "frac_irac_code": "FRAC 40 (CAA) / FRAC 21 (QiI) / FRAC M01 (Inorganic)", "target_site": "Oomycete cellulose/beta-glucan cell wall synthesis via Cellulose synthase 3 (PiCesA3, UniProt A5A5Z5; Gly1105 locus) and mitochondrial Complex III Qi site (Cytochrome b, UniProt Q9T253)", "organic": "Apply fixed copper hydroxide (PubChem CID 164826, FRAC M01) preventively ahead of cool, wet weather; immediately remove and bag infected foliage to curb sporangial spread.", "chemical": "Oomycetes have cellulose/beta-glucan cell walls and lack ergosterol, so true-fungal DMIs (FRAC 3) are ineffective. Rotate FRAC 40 CAA mandipropamid (PubChem CID 11292824, targeting PiCesA3) with FRAC 21 QiI cyazofamid (PubChem CID 9862076, targeting cytochrome b Qi site) alongside a registered multi-site protectant.", "cultural": "Maintain a 3-year non-solanaceous crop rotation (away from tomato, potato, pepper, and nightshades), space staked/trellised rows for rapid drying, eliminate volunteer potatoes/tomatoes, and irrigate at the root zone.", "regulatory_note": "Verify local registration, seasonal copper accumulation caps, PHI, REI, and PPE; strictly observe FRAC 40/21 consecutive-spray limits and avoid chlorothalonil or mancozeb where banned."}, "Tomato___Leaf_Mold": {"display_name": "Leaf Mold", "crop": "Tomato", "botanical_family": "Solanaceae", "pathogen": "Passalora fulva (syn. Fulvia fulva / Cladosporium fulvum)", "kingdom_group": "True Fungus (Ascomycota)", "frac_irac_code": "FRAC 3 (DMI) / FRAC 7 (SDHI) / FRAC 11 (QoI) / FRAC M01", "target_site": "Fungal sterol 14-alpha-demethylase (CYP51), Complex II succinate dehydrogenase (SDH), and mitochondrial Complex III Qo site (cytochrome b)", "organic": "Lower greenhouse/high-tunnel relative humidity below 85% via venting and air circulation, prune lower foliage, and apply fixed copper hydroxide (PubChem CID 164826) or Bacillus subtilis bio-fungicides.", "chemical": "Rotate FRAC 3 DMI (difenoconazole PubChem CID 86173), FRAC 7 SDHI, and FRAC 11 QoI (azoxystrobin PubChem CID 3034285) strictly following greenhouse/field label allowances.", "cultural": "Grow Cf-gene resistant tomato cultivars, maximize greenhouse/tunnel cross-ventilation and spacing, sanitize structures between crops, and irrigate early in the morning at the soil line.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Tomato___Septoria_leaf_spot": {"display_name": "Septoria Leaf Spot", "crop": "Tomato", "botanical_family": "Solanaceae", "pathogen": "Septoria lycopersici", "kingdom_group": "True Fungus (Ascomycota)", "frac_irac_code": "FRAC 3 (DMI) / FRAC 11 (QoI) / FRAC 7 (SDHI) / FRAC M01", "target_site": "Fungal sterol 14-alpha-demethylase (CYP51), mitochondrial Complex III Qo (cytochrome b), and Complex II succinate dehydrogenase (SDH)", "organic": "Apply fixed copper hydroxide (PubChem CID 164826, FRAC M01) or Bacillus subtilis bio-fungicides preventively on a 7–10 day wet-weather schedule; prune the lowest 30 cm of foliage and mulch soil.", "chemical": "Rotate FRAC 3 DMI (difenoconazole PubChem CID 86173) with FRAC 11 QoI (azoxystrobin PubChem CID 3034285) or FRAC 7 SDHI protectively before pycnidiospores spread upward.", "cultural": "Rotate away from Solanaceae for 2–3 years, remove solanaceous weeds (horsenettle/nightshade), stake and mulch plants to block rain-splash inoculum, and sanitize cages/stakes between seasons.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Tomato___Spider_mites Two-spotted_spider_mite": {"display_name": "Spider Mites (Two-Spotted Spider Mite)", "crop": "Tomato", "botanical_family": "Solanaceae", "pathogen": "Tetranychus urticae (Two-spotted spider mite)", "kingdom_group": "Arachnid (Acari: Tetranychidae)", "frac_irac_code": "IRAC 6 (Avermectin) / IRAC 20D (Bifenazate)", "target_site": "Arachnid glutamate-gated chloride channels (GluCl3/4/5, UniProt H9U2V6 / H9U2V7 / H9U2V8) for IRAC 6; mitochondrial Complex III Qo site (Cytochrome b CYTB, UniProt A0A075X8G6) for IRAC 20D", "organic": "Release predatory mites (Phytoseiulus persimilis or Neoseiulus californicus) before heavy webbing forms, and spray potassium salts of fatty acids or horticultural oil thoroughly onto leaf undersides.", "chemical": "Do not apply fungicides. Use a labeled miticide/acaricide rotating IRAC modes of action: e.g., IRAC 6 abamectin (PubChem CID 9920327, targeting T. urticae GluCl) alternated with IRAC 20D bifenazate (PubChem CID 176879, targeting Complex III cytochrome b Qo).", "cultural": "Reduce dust on foliage, prevent plant drought/heat stress, conserve natural predatory mites by avoiding broad-spectrum pyrethroids/neonicotinoids, and remove heavily webbed hot-spot leaves.", "regulatory_note": "Verify local miticide registration, pollinator/beneficial-arthropod toxicity precautions, PHI, REI, and PPE; avoid broad-spectrum restricted chemicals (e.g., imidacloprid, chlorothalonil, mancozeb) that flare mite outbreaks."}, "Tomato___Target_Spot": {"display_name": "Target Spot", "crop": "Tomato", "botanical_family": "Solanaceae", "pathogen": "Corynespora cassiicola", "kingdom_group": "True Fungus (Ascomycota)", "frac_irac_code": "FRAC 3 (DMI) / FRAC 7 (SDHI) / FRAC 11 (QoI — G143A resistance alert) / FRAC M01", "target_site": "Fungal sterol 14-alpha-demethylase (CYP51) and Complex II succinate dehydrogenase (SDH); note documented QoI (G143A) resistance in C. cassiicola populations", "organic": "Open canopy airflow via lower-leaf pruning when dry, mulch beds, and apply fixed copper hydroxide (PubChem CID 164826, FRAC M01) or Bacillus amyloliquefaciens bio-fungicides preventively.", "chemical": "Prefer FRAC 3 DMI (difenoconazole PubChem CID 86173) rotated with labeled FRAC 7 SDHI or FRAC 9/12 actives; avoid relying solely on FRAC 11 QoIs (azoxystrobin) due to widespread C. cassiicola G143A resistance.", "cultural": "Space staked/trellised tomatoes generously, avoid prolonged leaf wetness and excessive nitrogen, rotate 2–3 years away from Solanaceae and susceptible cucurbits/soybean, and destroy post-harvest debris.", "regulatory_note": "Verify current local product registration, crop-specific pre-harvest interval (PHI), re-entry interval (REI), and PPE requirements before application; avoid restricted or banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}, "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {"display_name": "Tomato Yellow Leaf Curl Virus", "crop": "Tomato", "botanical_family": "Solanaceae", "pathogen": "Tomato yellow leaf curl virus (TYLCV, Begomovirus; vectored by Bemisia tabaci)", "kingdom_group": "Virus (ssDNA Geminiviridae)", "frac_irac_code": "IRAC 9B / IRAC 23 / IRAC 28 (Whitefly vector management only; no viricide)", "target_site": "No curative viral target; vector control targets Bemisia tabaci (silverleaf whitefly) chordotonal, lipid biosynthesis, or ryanodine receptors", "organic": "Viruses cannot be cured chemically; rogue and bag infected plants immediately to halt spread. Suppress Bemisia tabaci whitefly vectors using insecticidal soap, neem oil, or Beauveria bassiana.", "chemical": "Fungicides are ineffective against viruses. Apply selective labeled whitefly vector insecticides (e.g., IRAC 9B pymetrozine/flonicamid or IRAC 23 spirotetramat per local guidelines) only when Bemisia tabaci pressure exceeds action thresholds.", "cultural": "Plant Ty-gene TYLCV-resistant tomato varieties and certified virus-free transplants, install UV-reflective silver mulches or 50-mesh insect-exclusion netting, and maintain a tomato-free host break.", "regulatory_note": "No chemical cures TYLCV; verify local vector-insecticide registration, pollinator protections, PHI, REI, and PPE, and avoid imidacloprid or other neonicotinoids where banned or restricted."}, "Tomato___Tomato_mosaic_virus": {"display_name": "Tomato Mosaic Virus", "crop": "Tomato", "botanical_family": "Solanaceae", "pathogen": "Tomato mosaic virus (ToMV, Tobamovirus; mechanically & seed-transmitted)", "kingdom_group": "Virus (ssRNA Virgaviridae)", "frac_irac_code": "None (Sanitation & resistant genetics only; no fungicide or insecticide)", "target_site": "No chemical or insect-vector target (stable virion capsid spread via sap contact and seed coats)", "organic": "No organic or chemical spray cures ToMV, and vector sprays are unnecessary because ToMV is contact- and seed-transmitted rather than insect-vectored. Immediately rogue and bag infected plants without brushing neighbors.", "chemical": "Fungicides and insecticides are ineffective against Tomato mosaic virus because ToMV spreads mechanically on hands, tools, and seed rather than by insect vectors. Disinfect pruning tools, stakes, and hands between plants using 10% non-fat skim milk solution or 10% trisodium phosphate (TSP).", "cultural": "Grow Tm-2^2 resistant tomato varieties from certified ToMV-tested/TSP-treated seed, wash hands thoroughly (especially after touching tobacco products), sanitize tools with 10% skim milk or TSP, and remove infected roots and debris.", "regulatory_note": "Do not apply fungicides or insecticides for ToMV; follow label PPE and disposal guidance when using trisodium phosphate (TSP) or virucidal tool-disinfection solutions."}, "Tomato___healthy": {"display_name": "Healthy", "crop": "Tomato", "botanical_family": "Solanaceae", "pathogen": "None (Healthy host foliage)", "kingdom_group": "Healthy", "frac_irac_code": "None (No active intervention required)", "target_site": "None", "organic": "Tomato foliage appears healthy. Maintain living soil organic matter, compost, and beneficial rhizosphere microbes without unnecessary bio-pesticides.", "chemical": "No fungicide, bactericide, or miticide required. Maintain soil-test-guided balanced macro- and micronutrient fertility.", "cultural": "Maintain trellised canopy airflow, straw/plastic mulch against soil splash, drip irrigation, and 2–3 year non-solanaceous crop rotation.", "regulatory_note": "No pesticide application warranted on healthy foliage. For any future preventive input, verify local registration, PHI, REI, and PPE, and avoid banned actives (e.g., chlorothalonil, mancozeb, imidacloprid, or agricultural antibiotics where prohibited)."}}};
 
-    const CLASS_TO_CROP_IDX = CLASSES_38.map((c) => CROPS_14.indexOf(c.split('___')[0]));
-
-    // Ordered from specific pathogen types (viruses, mites, HLB, bacteria) to fungal classes
-    const TREATMENT_ADVISORY = [
-      ['healthy', {
-        organic: 'Foliage appears healthy. Maintain compost tea soil feeds and beneficial microbial inoculants.',
-        chemical: 'No fungicide or pesticide required; maintain balanced micronutrient (Ca/B/Zn) sprays.',
-        cultural: 'Continue weekly field scouting and drip irrigation at root zones.',
-      }],
-      ['virus', {
-        organic: 'Viruses cannot be cured chemically; remove infected plants promptly and suppress whitefly/aphid vectors with neem oil or insecticidal soap.',
-        chemical: 'Fungicides are ineffective against viruses. Apply vector-targeted insecticide only where whitefly/aphid thresholds are exceeded.',
-        cultural: 'Plant virus-free certified seedlings, use reflective mulches/netting, and sanitize hands & pruners.',
-      }],
-      ['spider_mites', {
-        organic: 'Apply horticultural oil or insecticidal soap thoroughly on leaf undersides; release predatory mites.',
-        chemical: 'Do not apply fungicides. Use a labeled miticide/acaricide rotating IRAC modes of action.',
-        cultural: 'Reduce leaf dust and avoid drought stress that accelerates spider mite outbreaks.',
-      }],
-      ['haunglongbing', {
-        organic: 'No chemical cure exists for Citrus Greening (HLB). Suppress Asian citrus psyllids using kaolin clay or horticultural oil.',
-        chemical: 'Follow regional psyllid vector control programs alongside foliar Zn/Mn/Fe micronutrient therapy.',
-        cultural: 'Use disease-free nursery stock and remove severely declined trees to protect adjacent blocks.',
-      }],
-      ['bacterial', {
-        organic: 'Apply fixed copper hydroxide plus Bacillus amyloliquefaciens bio-bactericide every 7-10 days in wet periods.',
-        chemical: 'Copper-mancozeb tank mixes or approved bactericides to halt water-soaked lesion spread.',
-        cultural: 'Use pathogen-free treated seed, avoid overhead watering, and stay out of wet canopies.',
-      }],
-      ['scab', {
-        organic: 'Apply wettable sulfur or liquid lime-sulfur between green tip and petal fall.',
-        chemical: 'Myclobutanil or difenoconazole rotated with captan/mancozeb protectants.',
-        cultural: 'Rake and compost/shred fallen leaves to remove overwintering ascospores.',
-      }],
-      ['blight', {
-        organic: 'Fixed copper or Bacillus subtilis bio-fungicide before humid rain events.',
-        chemical: 'Protectant chlorothalonil/mancozeb; systemic mandipropamid for active late blight.',
-        cultural: 'Use 3-year non-solanaceous crop rotation and prune lower splashed foliage.',
-      }],
-      ['rust', {
-        organic: 'Sulfur or neem oil sprays at initial pustule detection.',
-        chemical: 'Azoxystrobin or tebuconazole applied upon early pustule emergence.',
-        cultural: 'Plant rust-resistant cultivars and orient rows for rapid morning dew drying.',
-      }],
-      ['mildew', {
-        organic: 'Potassium bicarbonate (3 g/L) or wettable sulfur across upper and lower leaf surfaces.',
-        chemical: 'Systemic myclobutanil or trifloxystrobin rotated across FRAC groups.',
-        cultural: 'Maximize sunlight penetration and avoid excess nitrogen fertilization.',
-      }],
-      ['esca', {
-        organic: 'Protect fresh pruning wounds with Trichoderma bio-protectants.',
-        chemical: 'Foliar sprays cannot reverse vascular wood rot; seal pruning cuts promptly.',
-        cultural: 'Prune during dry winter weather and burn symptomatic dead wood.',
-      }],
-      ['black_rot', {
-        organic: 'Copper sprays during early shoot elongation and remove mummified fruit.',
-        chemical: 'Captan or mancozeb every 10-14 days during wet spring growth.',
-        cultural: 'Remove all mummies, tendrils, and infected canes during dormant pruning.',
-      }],
-      ['mold', {
-        organic: 'Lower canopy humidity below 85% and spray copper or Bacillus subtilis.',
-        chemical: 'Chlorothalonil or mancozeb protectants under sustained humid conditions.',
-        cultural: 'Increase plant spacing and irrigate early in the morning.',
-      }],
-      ['scorch', {
-        organic: 'Fixed copper sprays during spring leaf expansion.',
-        chemical: 'Captan or broad-spectrum protectants post-renovation.',
-        cultural: 'Remove infected older foliage post-harvest and avoid overhead sprinklers.',
-      }],
-      ['spot', {
-        organic: 'Fixed copper or Bacillus subtilis sprays; mulch soil against rain splash.',
-        chemical: 'Chlorothalonil or mancozeb on 7-10 day intervals during rainy stretches.',
-        cultural: 'Prune lower leaves and sanitize stakes and pruning shears.',
-      }],
-    ];
+    let calibConfig = { ...DEFAULT_CALIBRATION_CONFIG };
+    let taxonomyBundle = FALLBACK_TAXONOMY_BUNDLE;
+    let CLASSES_38 = taxonomyBundle.CLASSES_38;
+    let CROPS_14 = taxonomyBundle.CROPS_14;
+    let CROP_TO_BOTANICAL_FAMILY = taxonomyBundle.CROP_TO_BOTANICAL_FAMILY;
+    let DISEASE_PROFILES_38 = taxonomyBundle.DISEASE_PROFILES_38;
+    let CLASS_TO_CROP_IDX = CLASSES_38.map((c) => CROPS_14.indexOf(c.split('___')[0]));
 
     const MODEL_DB_NAME = 'plantcnn-model-cache';
     const MODEL_STORE_NAME = 'binaries';
-    const MODEL_CACHE_KEY = 'unified_gated_plant_cnn_web_v1';
-    const Q_HAT_95 = 0.9822;
+    const MODEL_CACHE_KEY = 'unified_gated_plant_cnn_web_v2_extended';
+    const WEB_ONNX_BYTES = 35617763;
+    const CONFORMAL_DISPLAY_LIMIT = 8;
+    const HIGH_UNCERTAINTY_SET_THRESHOLD = 5;
 
     let session = null;
     let activeProvider = 'wasm';
@@ -707,18 +685,88 @@
     const opacitySlider = document.getElementById('opacitySlider');
     const opacityVal = document.getElementById('opacityVal');
 
+    const abstainAlert = document.getElementById('abstainAlert');
     const topDiseaseName = document.getElementById('topDiseaseName');
+    const topDiseaseSubtext = document.getElementById('topDiseaseSubtext');
     const topCropName = document.getElementById('topCropName');
+    const topCropFamily = document.getElementById('topCropFamily');
     const gatingVal = document.getElementById('gatingVal');
     const gatingSubtext = document.getElementById('gatingSubtext');
     const energyVal = document.getElementById('energyVal');
     const energySubtext = document.getElementById('energySubtext');
+    const conformalBadge = document.getElementById('conformalBadge');
+    const conformalExplanation = document.getElementById('conformalExplanation');
     const conformalTags = document.getElementById('conformalTags');
     const probBars = document.getElementById('probBars');
     const advisoryBox = document.getElementById('advisoryBox');
 
+    function syncCalibrationUI() {
+      const qStr = Number(calibConfig.q_hat).toFixed(4);
+      const tauStr = Number(calibConfig.energy_threshold).toFixed(2);
+      const alphaVal = Number(calibConfig.alpha ?? 0.05).toFixed(2);
+      conformalBadge.textContent = `q̂ = ${qStr}`;
+      conformalExplanation.textContent =
+        `Adaptive Prediction Set (α = ${alphaVal}, q̂ = ${qStr}, T_d = ${Number(calibConfig.temperature).toFixed(4)}, τ_E = ${tauStr}; visual chips capped at ${CONFORMAL_DISPLAY_LIMIT}, abstain alert if OOD or set size > ${HIGH_UNCERTAINTY_SET_THRESHOLD}).`;
+    }
+
+    async function loadRuntimeConfigs() {
+      const [calibResult, taxResult] = await Promise.allSettled([
+        fetch('./calibration_config.json', { cache: 'no-cache' }),
+        fetch('./taxonomy_bundle.json', { cache: 'no-cache' }),
+      ]);
+
+      if (calibResult.status === 'fulfilled' && calibResult.value.ok) {
+        try {
+          const loadedCalib = await calibResult.value.json();
+          if (
+            loadedCalib &&
+            typeof loadedCalib.temperature === 'number' &&
+            loadedCalib.temperature > 0 &&
+            typeof loadedCalib.crop_temperature === 'number' &&
+            loadedCalib.crop_temperature > 0 &&
+            typeof loadedCalib.q_hat === 'number' &&
+            typeof loadedCalib.energy_threshold === 'number'
+          ) {
+            calibConfig = { ...DEFAULT_CALIBRATION_CONFIG, ...loadedCalib };
+          }
+        } catch (e) {
+          console.warn('Failed parsing calibration_config.json, using inline fallback:', e);
+        }
+      } else {
+        console.warn('Using inline calibration_config fallback (offline or file:// preview).');
+      }
+
+      if (taxResult.status === 'fulfilled' && taxResult.value.ok) {
+        try {
+          const loadedTax = await taxResult.value.json();
+          if (
+            loadedTax &&
+            Array.isArray(loadedTax.CLASSES_38) &&
+            loadedTax.CLASSES_38.length === 38 &&
+            Array.isArray(loadedTax.CROPS_14) &&
+            loadedTax.CROPS_14.length === 14 &&
+            loadedTax.CROP_TO_BOTANICAL_FAMILY &&
+            loadedTax.DISEASE_PROFILES_38
+          ) {
+            taxonomyBundle = loadedTax;
+            CLASSES_38 = taxonomyBundle.CLASSES_38;
+            CROPS_14 = taxonomyBundle.CROPS_14;
+            CROP_TO_BOTANICAL_FAMILY = taxonomyBundle.CROP_TO_BOTANICAL_FAMILY;
+            DISEASE_PROFILES_38 = taxonomyBundle.DISEASE_PROFILES_38;
+            CLASS_TO_CROP_IDX = CLASSES_38.map((c) => CROPS_14.indexOf(c.split('___')[0]));
+          }
+        } catch (e) {
+          console.warn('Failed parsing taxonomy_bundle.json, using inline fallback:', e);
+        }
+      } else {
+        console.warn('Using inline taxonomy_bundle fallback (offline or file:// preview).');
+      }
+
+      syncCalibrationUI();
+    }
+
     function openModelDb() {
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve) => {
         if (!('indexedDB' in window)) {
           resolve(null);
           return;
@@ -768,36 +816,44 @@
       });
     }
 
-    async function fetchModelBytes() {
-      const primaryUrl = 'https://huggingface.co/Shubham12864/plant-leaf-disease-detection-using-cnn/resolve/main/unified_gated_plant_cnn_web.onnx';
-      const fallbackUrl = './unified_gated_plant_cnn_web.onnx';
+    function validateOnnxBinary(buffer) {
+      if (!(buffer instanceof ArrayBuffer) || buffer.byteLength < 1024 * 1024) {
+        const headText = new TextDecoder().decode(new Uint8Array(buffer.slice(0, 512)));
+        if (headText.includes('git-lfs')) {
+          throw new Error('Server returned a Git LFS pointer instead of ONNX binary.');
+        }
+        if (headText.trimStart().startsWith('<')) {
+          throw new Error('Server returned HTML instead of ONNX binary.');
+        }
+        throw new Error(`Unexpected small ONNX payload (${buffer.byteLength} bytes).`);
+      }
+      return buffer;
+    }
 
-      let response = null;
-      try {
-        response = await fetch(primaryUrl, { mode: 'cors', credentials: 'omit' });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      } catch (e) {
-        console.warn('Primary CDN fetch failed, trying local Space asset:', e);
-        response = await fetch(fallbackUrl);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    async function readResponseWithProgress(response) {
+      if (!response.body) {
+        return validateOnnxBinary(await response.arrayBuffer());
       }
 
-      const contentLength = parseInt(response.headers.get('content-length'), 10) || 35448320;
+      const contentLength = parseInt(response.headers.get('content-length'), 10) || WEB_ONNX_BYTES;
       const reader = response.body.getReader();
       let received = 0;
       const chunks = [];
       downloadProgress.hidden = false;
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        received += value.length;
-        const pct = Math.min(100, Math.round((received / contentLength) * 100));
-        downloadProgress.value = pct;
-        statusText.textContent = `Downloading model: ${pct}% (${(received / (1024 * 1024)).toFixed(1)} MB)...`;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          received += value.length;
+          const pct = Math.min(100, Math.round((received / contentLength) * 100));
+          downloadProgress.value = pct;
+          statusText.textContent = `Downloading model: ${pct}% (${(received / (1024 * 1024)).toFixed(1)} MB)...`;
+        }
+      } finally {
+        downloadProgress.hidden = true;
       }
-      downloadProgress.hidden = true;
 
       const modelBuffer = new Uint8Array(received);
       let offset = 0;
@@ -805,17 +861,43 @@
         modelBuffer.set(chunk, offset);
         offset += chunk.length;
       }
+      return validateOnnxBinary(modelBuffer.buffer);
+    }
 
-      if (received < 1000) {
-        const text = new TextDecoder().decode(modelBuffer);
-        if (text.includes('git-lfs')) {
-          throw new Error('Server returned a Git LFS pointer instead of ONNX binary.');
+    async function fetchModelBytes() {
+      const localUrl = './unified_gated_plant_cnn_web.onnx';
+      const hubUrl = 'https://huggingface.co/Shubham12864/plant-leaf-disease-detection-using-cnn/resolve/main/unified_gated_plant_cnn_web.onnx';
+
+      const candidates = [
+        { url: localUrl, init: undefined, label: 'Space local' },
+        { url: hubUrl, init: { mode: 'cors', credentials: 'omit' }, label: 'HF Model Hub' },
+      ];
+
+      const errors = [];
+      for (const candidate of candidates) {
+        try {
+          const response = await fetch(candidate.url, candidate.init);
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const contentType = (response.headers.get('content-type') || '').toLowerCase();
+          if (contentType.includes('text/html')) {
+            throw new Error('Received text/html fallback instead of ONNX binary');
+          }
+          return await readResponseWithProgress(response);
+        } catch (err) {
+          console.warn(`${candidate.label} fetch failed:`, err);
+          errors.push(`${candidate.label}: ${err.message}`);
         }
       }
-      return modelBuffer.buffer;
+      throw new Error(errors.join(' | '));
     }
 
     async function createOrtSession(arrayBuffer) {
+      if (typeof ort === 'undefined') {
+        throw new Error('ONNX Runtime engine unavailable (check network or reload cached offline app).');
+      }
+      ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
       ort.env.wasm.numThreads = 1;
       ort.env.wasm.simd = true;
 
@@ -823,7 +905,7 @@
         try {
           const adapter = await navigator.gpu.requestAdapter();
           if (adapter) {
-            const gpuSess = await ort.InferenceSession.create(arrayBuffer, {
+            const gpuSess = await ort.InferenceSession.create(arrayBuffer.slice(0), {
               executionProviders: ['webgpu', 'wasm'],
               graphOptimizationLevel: 'all',
             });
@@ -835,12 +917,32 @@
         }
       }
 
-      const wasmSess = await ort.InferenceSession.create(arrayBuffer, {
+      const wasmSess = await ort.InferenceSession.create(arrayBuffer.slice(0), {
         executionProviders: ['wasm'],
         graphOptimizationLevel: 'all',
       });
       activeProvider = 'WASM SIMD';
       return wasmSess;
+    }
+
+    const READY_STATUS_TEXT = 'Model Ready! Works offline after initial cache. Select a PlantDoc/test sample or upload a leaf photo.';
+
+    function setStatusReady(message = READY_STATUS_TEXT) {
+      statusSpinner.style.display = 'none';
+      statusBanner.style.background = '#064e3b';
+      statusBanner.style.color = '#a7f3d0';
+      statusText.textContent = message;
+    }
+
+    function setStatusError(message, { showRetry = false } = {}) {
+      downloadProgress.hidden = true;
+      statusSpinner.style.display = 'none';
+      statusBanner.style.background = '#7f1d1d';
+      statusBanner.style.color = '#fecaca';
+      statusText.textContent = message;
+      if (showRetry) {
+        retryBtn.hidden = false;
+      }
     }
 
     async function initModel() {
@@ -849,12 +951,14 @@
       statusBanner.style.background = '#1e293b';
       statusBanner.style.color = '#94a3b8';
 
+      await loadRuntimeConfigs();
+
       try {
         let modelBuffer = await readCachedModel();
         let cacheSource = 'Offline Cache';
         if (!modelBuffer) {
           cacheSource = 'Network';
-          statusText.textContent = 'Downloading WebAssembly neural model (33.8 MB, cached after first run)...';
+          statusText.textContent = 'Downloading Web-Hybrid INT8 ONNX model (33.97 MB, cached after first run)...';
           modelBuffer = await fetchModelBytes();
           await writeCachedModel(modelBuffer);
         } else {
@@ -864,52 +968,67 @@
         session = await createOrtSession(modelBuffer);
         backendBadge.textContent = `Provider: ${activeProvider} (${cacheSource})`;
 
-        statusSpinner.style.display = 'none';
-        statusBanner.style.background = '#064e3b';
-        statusBanner.style.color = '#a7f3d0';
-        statusText.textContent = 'Model Ready! Works offline after initial cache. Select a sample or upload a leaf photo.';
+        setStatusReady();
 
         loadSample('samples/tomato_early_blight.jpg');
       } catch (err) {
         console.error('Model load error:', err);
-        downloadProgress.hidden = true;
-        statusSpinner.style.display = 'none';
-        statusBanner.style.background = '#7f1d1d';
-        statusBanner.style.color = '#fecaca';
-        statusText.textContent = `Failed loading model: ${err.message}`;
-        retryBtn.hidden = false;
+        setStatusError(`Failed loading model: ${err?.message || String(err)}`, { showRetry: true });
       }
     }
 
-    // Preserve aspect ratio by scaling shortest side and center-cropping to 224x224
+    // Exact 256 -> 224 aspect-ratio-preserving preprocessing matching taxonomy.py (preprocess_pil_image)
     function processImage(img) {
-      previewCanvas.width = 224;
-      previewCanvas.height = 224;
+      const targetSize = 224;
       const iw = img.naturalWidth || img.width;
       const ih = img.naturalHeight || img.height;
-      const side = Math.min(iw, ih);
-      const sx = Math.max(0, (iw - side) / 2);
-      const sy = Math.max(0, (ih - side) / 2);
-      pCtx.drawImage(img, sx, sy, side, side, 0, 0, 224, 224);
+      if (!iw || !ih) {
+        setStatusError('Could not process image: invalid image dimensions (0x0).');
+        return;
+      }
 
-      const imgData = pCtx.getImageData(0, 0, 224, 224);
+      previewCanvas.width = targetSize;
+      previewCanvas.height = targetSize;
+
+      if (iw === targetSize && ih === targetSize) {
+        pCtx.drawImage(img, 0, 0, targetSize, targetSize);
+      } else {
+        const shortTarget = Math.round((targetSize * 256) / 224); // 256
+        const scale = shortTarget / Math.min(iw, ih);
+        const newW = Math.max(targetSize, Math.round(iw * scale));
+        const newH = Math.max(targetSize, Math.round(ih * scale));
+
+        const resizeCanvas = document.createElement('canvas');
+        resizeCanvas.width = newW;
+        resizeCanvas.height = newH;
+        const rCtx = resizeCanvas.getContext('2d');
+        rCtx.imageSmoothingEnabled = true;
+        rCtx.imageSmoothingQuality = 'high';
+        rCtx.drawImage(img, 0, 0, newW, newH);
+
+        const cropX = Math.round((newW - targetSize) / 2);
+        const cropY = Math.round((newH - targetSize) / 2);
+        pCtx.drawImage(resizeCanvas, cropX, cropY, targetSize, targetSize, 0, 0, targetSize, targetSize);
+      }
+
+      const imgData = pCtx.getImageData(0, 0, targetSize, targetSize);
       const data = imgData.data;
 
-      const floatData = new Float32Array(1 * 3 * 224 * 224);
+      const floatData = new Float32Array(1 * 3 * targetSize * targetSize);
       const mean = [0.485, 0.456, 0.406];
       const std = [0.229, 0.224, 0.225];
 
-      for (let y = 0; y < 224; y++) {
-        for (let x = 0; x < 224; x++) {
-          const pixelIndex = (y * 224 + x) * 4;
+      for (let y = 0; y < targetSize; y++) {
+        for (let x = 0; x < targetSize; x++) {
+          const pixelIndex = (y * targetSize + x) * 4;
           const r = data[pixelIndex] / 255.0;
           const g = data[pixelIndex + 1] / 255.0;
           const b = data[pixelIndex + 2] / 255.0;
 
-          const spatialIndex = y * 224 + x;
+          const spatialIndex = y * targetSize + x;
           floatData[spatialIndex] = (r - mean[0]) / std[0];
-          floatData[224 * 224 + spatialIndex] = (g - mean[1]) / std[1];
-          floatData[2 * 224 * 224 + spatialIndex] = (b - mean[2]) / std[2];
+          floatData[targetSize * targetSize + spatialIndex] = (g - mean[1]) / std[1];
+          floatData[2 * targetSize * targetSize + spatialIndex] = (b - mean[2]) / std[2];
         }
       }
 
@@ -917,7 +1036,10 @@
     }
 
     async function runInference(floatData) {
-      if (!session) return;
+      if (!session) {
+        setStatusError('Model session is not ready yet. Please wait for initialization or click Retry Download.');
+        return;
+      }
       const t0 = performance.now();
       try {
         const tensor = new ort.Tensor('float32', floatData, [1, 3, 224, 224]);
@@ -929,23 +1051,56 @@
         const maskData = Array.from(results.saliency_mask.data);
 
         renderDiagnostics(dLogits, cLogits, maskData, latency);
+        setStatusReady();
       } catch (err) {
         console.error('Inference failure:', err);
+        const errMsg = err?.message || String(err);
+        setStatusError(`Inference failed: ${errMsg}`);
+        abstainAlert.hidden = false;
+        abstainAlert.className = 'abstain-alert ood';
+        abstainAlert.textContent = `❌ Inference error: ${errMsg}. Try another image or click Clear Cache to reload the model.`;
       }
     }
 
-    function softmax(arr) {
-      const maxVal = Math.max(...arr);
-      const exp = arr.map((v) => Math.exp(v - maxVal));
+    function softmaxWithTemperature(arr, temperature = 1.0) {
+      const invT = 1.0 / temperature;
+      const scaled = arr.map((v) => v * invT);
+      const maxVal = Math.max(...scaled);
+      const exp = scaled.map((v) => Math.exp(v - maxVal));
       const sum = exp.reduce((a, b) => a + b, 0);
       return exp.map((v) => v / sum);
+    }
+
+    function formatDisplayCrop(cropCode) {
+      const map = {
+        'Cherry_(including_sour)': 'Cherry (Including Sour)',
+        'Corn_(maize)': 'Corn (Maize)',
+        'Pepper,_bell': 'Bell Pepper',
+      };
+      return map[cropCode] || cropCode.replace(/_/g, ' ');
+    }
+
+    function formatClassChip(code, prob) {
+      const profile = DISEASE_PROFILES_38[code];
+      if (profile) {
+        return `${formatDisplayCrop(profile.crop)}: ${profile.display_name} (${(prob * 100).toFixed(1)}%)`;
+      }
+      const [cPrefix, dLabel] = code.split('___');
+      return `${cPrefix.replace(/_/g, ' ')}: ${dLabel.replace(/_/g, ' ')} (${(prob * 100).toFixed(1)}%)`;
     }
 
     function renderDiagnostics(dLogits, cLogits, maskData, latency) {
       latencyBadge.textContent = `Latency: ${latency} ms`;
 
-      const dProbs = softmax(dLogits);
-      const cProbs = softmax(cLogits);
+      const tempD = Number(calibConfig.temperature) || 1.0;
+      const tempC = Number(calibConfig.crop_temperature) || 1.0;
+      const qHat = Number(calibConfig.q_hat);
+      const tauE = Number(calibConfig.energy_threshold);
+      const method = String(calibConfig.conformal_method || 'aps').toLowerCase();
+
+      // Temperature-scaled probabilities prior to hierarchical joint conditioning
+      const dProbs = softmaxWithTemperature(dLogits, tempD);
+      const cProbs = softmaxWithTemperature(cLogits, tempC);
 
       const jointProbs = new Float32Array(dProbs.length);
       let jointSum = 0;
@@ -961,62 +1116,104 @@
       for (let i = 1; i < cProbs.length; i++) {
         if (cProbs[i] > cProbs[maxCIdx]) maxCIdx = i;
       }
-      const cropName = CROPS_14[maxCIdx].replace(/_/g, ' ');
+      const cropCode = CROPS_14[maxCIdx];
+      const cropDisplay = formatDisplayCrop(cropCode);
+      const botanicalFamily = CROP_TO_BOTANICAL_FAMILY[cropCode] || 'Unknown';
 
       let maxDIdx = 0;
       for (let i = 1; i < jointProbs.length; i++) {
         if (jointProbs[i] > jointProbs[maxDIdx]) maxDIdx = i;
       }
-      const diseaseParts = CLASSES_38[maxDIdx].split('___');
-      const diseaseName = diseaseParts[1].replace(/_/g, ' ');
+      const predDiseaseCode = CLASSES_38[maxDIdx];
+      const predProfile = DISEASE_PROFILES_38[predDiseaseCode];
+      const diseaseDisplay = predProfile ? predProfile.display_name : predDiseaseCode.split('___')[1].replace(/_/g, ' ');
       const topDProb = (jointProbs[maxDIdx] * 100).toFixed(1);
 
-      topDiseaseName.textContent = `${diseaseName} (${topDProb}%)`;
-      topCropName.textContent = `${cropName} (${(cProbs[maxCIdx] * 100).toFixed(1)}%)`;
+      topDiseaseName.textContent = `${diseaseDisplay} (${topDProb}%)`;
+      topDiseaseSubtext.textContent = predProfile ? `${predProfile.kingdom_group} · ${predProfile.pathogen}` : '38-class joint conditioned';
+      topCropName.textContent = `${cropDisplay} (${(cProbs[maxCIdx] * 100).toFixed(1)}%)`;
+      topCropFamily.textContent = `Botanical Family: ${botanicalFamily}`;
 
       const meanM = maskData.reduce((a, b) => a + b, 0) / maskData.length;
       const bgSuppression = ((1 - meanM) * 100).toFixed(1);
-      gatingVal.textContent = `M(x) = ${meanM.toFixed(3)}`;
+      gatingVal.textContent = `M̄(x) = ${meanM.toFixed(3)}`;
       gatingSubtext.textContent = `Attenuated ~${bgSuppression}% non-foliar clutter`;
 
+      // Helmholtz Free Energy on UNSCALED logits (T = 1.0) so calibrated tau_E threshold holds invariant
       const maxLogit = Math.max(...dLogits);
       const sumExp = dLogits.reduce((acc, z) => acc + Math.exp(z - maxLogit), 0);
       const freeEnergy = -(maxLogit + Math.log(sumExp));
+      const isInDistribution = freeEnergy < tauE;
       energyVal.textContent = freeEnergy.toFixed(2);
-      if (freeEnergy < -3.5) {
-        energySubtext.textContent = 'In-Distribution Foliage (Pass)';
+      if (isInDistribution) {
+        energySubtext.textContent = `In-Distribution Foliage (E < ${tauE.toFixed(2)})`;
         energyVal.style.color = '#86efac';
       } else {
-        energySubtext.textContent = 'High Energy / Ambiguous Input';
-        energyVal.style.color = '#f59e0b';
+        energySubtext.textContent = `OOD / Non-Foliar Alert (E ≥ ${tauE.toFixed(2)})`;
+        energyVal.style.color = '#ef4444';
       }
 
-      // Split Conformal APS Safe Set using calibrated Q_HAT_95
+      // Full Split Conformal prediction set over all 38 classes
       const sortedIdxs = Array.from(jointProbs)
         .map((prob, idx) => ({ prob, idx }))
         .sort((a, b) => b.prob - a.prob);
-      let cumSum = 0;
-      const safeSet = [];
-      for (const item of sortedIdxs) {
-        safeSet.push(item);
-        cumSum += item.prob;
-        if (cumSum >= Q_HAT_95) break;
+
+      let fullSafeSet = [];
+      if (method === 'thr') {
+        const cutoff = 1.0 - qHat;
+        fullSafeSet = sortedIdxs.filter((item) => item.prob >= cutoff);
+        if (fullSafeSet.length === 0 && sortedIdxs.length > 0) {
+          fullSafeSet = [sortedIdxs[0]];
+        }
+      } else {
+        let cumSum = 0;
+        for (const item of sortedIdxs) {
+          fullSafeSet.push(item);
+          cumSum += item.prob;
+          if (cumSum >= qHat) break;
+        }
       }
 
-      conformalTags.replaceChildren(
-        ...safeSet.slice(0, 5).map((item) => {
-          const raw = CLASSES_38[item.idx];
-          const [cPrefix, dLabel] = raw.split('___');
-          const span = document.createElement('span');
-          span.className = 'badge badge-accent';
-          span.textContent = `${cPrefix.replace(/_/g, ' ')}: ${dLabel.replace(/_/g, ' ')} (${(item.prob * 100).toFixed(1)}%)`;
-          return span;
-        })
-      );
+      const conformalSetSize = fullSafeSet.length;
+      const conformalTruncated = conformalSetSize > CONFORMAL_DISPLAY_LIMIT;
+      const highUncertaintyAbstain = !isInDistribution || conformalSetSize > HIGH_UNCERTAINTY_SET_THRESHOLD;
+
+      if (!isInDistribution) {
+        abstainAlert.hidden = false;
+        abstainAlert.className = 'abstain-alert ood';
+        abstainAlert.textContent = `🛑 OOD Abstention Alert: Free energy E(x) = ${freeEnergy.toFixed(2)} ≥ τ_E (${tauE.toFixed(2)}). Input may be non-foliar clutter or an unmodeled plant species.`;
+      } else if (highUncertaintyAbstain) {
+        abstainAlert.hidden = false;
+        abstainAlert.className = 'abstain-alert';
+        abstainAlert.textContent = `⚠️ High-Uncertainty Abstain Advisory: Full conformal set spans ${conformalSetSize} classes (> ${HIGH_UNCERTAINTY_SET_THRESHOLD}). Review all candidate pathologies before applying chemical treatment.`;
+      } else {
+        abstainAlert.hidden = true;
+      }
+
+      conformalBadge.textContent = `q̂ = ${qHat.toFixed(4)} · Set Size: ${conformalSetSize}`;
+      conformalBadge.className = highUncertaintyAbstain ? 'badge badge-warn' : 'badge badge-accent';
+
+      const tagNodes = fullSafeSet.slice(0, CONFORMAL_DISPLAY_LIMIT).map((item) => {
+        const span = document.createElement('span');
+        span.className = 'badge badge-accent';
+        span.textContent = formatClassChip(CLASSES_38[item.idx], item.prob);
+        return span;
+      });
+      if (conformalTruncated) {
+        const more = document.createElement('span');
+        more.className = 'badge badge-warn';
+        more.textContent = `+${conformalSetSize - CONFORMAL_DISPLAY_LIMIT} more (${conformalSetSize} total in set)`;
+        tagNodes.push(more);
+      }
+      conformalTags.replaceChildren(...tagNodes);
 
       probBars.replaceChildren(
         ...sortedIdxs.slice(0, 5).map((item) => {
-          const label = CLASSES_38[item.idx].replace(/___/g, ' → ').replace(/_/g, ' ');
+          const code = CLASSES_38[item.idx];
+          const prof = DISEASE_PROFILES_38[code];
+          const label = prof
+            ? `${formatDisplayCrop(prof.crop)} → ${prof.display_name}`
+            : code.replace(/___/g, ' → ').replace(/_/g, ' ');
           const pct = (item.prob * 100).toFixed(1);
 
           const row = document.createElement('div');
@@ -1043,7 +1240,7 @@
         })
       );
 
-      renderAdvisory(diseaseParts[1]);
+      renderAdvisory(predDiseaseCode, highUncertaintyAbstain, isInDistribution);
       renderSaliencyMask(maskData);
     }
 
@@ -1072,29 +1269,52 @@
       mCtx.drawImage(offCanvas, 0, 0, 224, 224);
     }
 
-    function renderAdvisory(diseaseKey) {
-      const lowerKey = diseaseKey.toLowerCase();
-      let matched = null;
-      for (const [pattern, adv] of TREATMENT_ADVISORY) {
-        if (lowerKey.includes(pattern)) {
-          matched = adv;
-          break;
-        }
+    function renderAdvisory(diseaseCode, highUncertaintyAbstain, isInDistribution) {
+      const profile = DISEASE_PROFILES_38[diseaseCode] || {
+        display_name: diseaseCode.replace(/___/g, ' — ').replace(/_/g, ' '),
+        crop: diseaseCode.split('___')[0] || 'Unknown',
+        botanical_family: CROP_TO_BOTANICAL_FAMILY[diseaseCode.split('___')[0]] || 'Unknown',
+        pathogen: 'Unverified',
+        kingdom_group: 'Unknown',
+        frac_irac_code: 'Consult local agricultural extension',
+        target_site: 'Unverified',
+        organic: 'Remove symptomatic leaves manually, sanitize shears, and apply bio-fungicide only if fungal symptoms are confirmed.',
+        chemical: 'Consult local agricultural extension services for crop-specific registered control.',
+        cultural: 'Isolate affected foliage and switch to root-zone drip irrigation.',
+        regulatory_note: 'Verify current local product registration, PHI, REI, and PPE requirements before application.',
+      };
+
+      const metaRow = document.createElement('div');
+      metaRow.className = 'advisory-meta';
+      const metaBadges = [
+        { text: `Pathogen Group: ${profile.kingdom_group}`, cls: 'badge badge-accent' },
+        { text: `Family: ${profile.botanical_family}`, cls: 'badge' },
+        { text: `FRAC/IRAC: ${profile.frac_irac_code}`, cls: 'badge' },
+      ];
+      if (highUncertaintyAbstain) {
+        metaBadges.push({
+          text: isInDistribution ? 'High Uncertainty — Verify Before Spraying' : 'OOD Alert — Do Not Treat Without Scouting',
+          cls: isInDistribution ? 'badge badge-warn' : 'badge badge-danger',
+        });
       }
-      if (!matched) {
-        matched = {
-          organic: 'Remove symptomatic leaves, sanitize tools with 70% alcohol, and apply bio-fungicide only if fungal infection is confirmed.',
-          chemical: 'Consult local agricultural extension for crop-specific registered control.',
-          cultural: 'Isolate affected foliage and switch to base drip irrigation.',
-        };
+      for (const b of metaBadges) {
+        const span = document.createElement('span');
+        span.className = b.cls;
+        span.textContent = b.text;
+        metaRow.appendChild(span);
       }
 
       const rows = [
-        ['🌿 Organic Management:', matched.organic],
-        ['🧪 Chemical / Vector Control:', matched.chemical],
-        ['🚜 Cultural Practices:', matched.cultural],
+        ['🔬 Causal Agent:', `${profile.pathogen} (${profile.kingdom_group})`],
+        ['🎯 Molecular Target Site:', profile.target_site],
+        ['🌿 Organic / Biological Control:', profile.organic],
+        ['🧪 Chemical / Vector Control:', profile.chemical],
+        ['🚜 Cultural Practices:', profile.cultural],
+        ['⚖️ Regulatory & Stewardship Note:', profile.regulatory_note],
       ];
+
       advisoryBox.replaceChildren(
+        metaRow,
         ...rows.map(([title, body]) => {
           const div = document.createElement('div');
           div.className = 'advisory-row';
@@ -1110,6 +1330,10 @@
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => processImage(img);
+      img.onerror = () => {
+        console.error('Failed loading sample image:', url);
+        setStatusError(`Failed to load sample image (${url}).`);
+      };
       img.src = url;
     }
 
@@ -1140,8 +1364,16 @@
       const objectUrl = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
-        processImage(img);
+        try {
+          processImage(img);
+        } finally {
+          URL.revokeObjectURL(objectUrl);
+        }
+      };
+      img.onerror = () => {
         URL.revokeObjectURL(objectUrl);
+        console.error('Failed decoding uploaded image:', file.name);
+        setStatusError(`Could not decode uploaded image "${file.name}". Please upload a valid PNG, JPEG, or WebP photo.`);
       };
       img.src = objectUrl;
     });

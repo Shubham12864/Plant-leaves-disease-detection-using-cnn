@@ -1,8 +1,888 @@
 {
-  "top1_disease_accuracy": 0.11440677966101695,
-  "top3_disease_accuracy": 0.326271186440678,
-  "top5_disease_accuracy": 0.423728813559322,
-  "crop_family_accuracy": 0.3432203389830508,
-  "biological_consistency": 0.6313559322033898,
-  "macro_crop_f1": 0.2075164129439841
+  "protocol": "zero_leakage_statistical_pathology_v3",
+  "manifest_sha256": "7fd274dd40b5e04ba1bc4505338d9e6d7848226b458bfddd242c964e74b21a5c",
+  "temperature_disease": 1.1085022928057986,
+  "temperature_crop": 1.432203040071821,
+  "n_bootstrap": 2000,
+  "seed": 42,
+  "evaluated_samples": 236,
+  "classes_scored": 27,
+  "classes_with_zero_support": [
+    "Apple___Black_rot",
+    "Cherry_(including_sour)___Powdery_mildew",
+    "Corn_(maize)___healthy",
+    "Grape___Esca_(Black_Measles)",
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)",
+    "Orange___Haunglongbing_(Citrus_greening)",
+    "Peach___Bacterial_spot",
+    "Potato___healthy",
+    "Strawberry___Leaf_scorch",
+    "Tomato___Spider_mites Two-spotted_spider_mite",
+    "Tomato___Target_Spot"
+  ],
+  "top1_disease_accuracy": 0.6822033898305084,
+  "joint_conditioned_top1_accuracy": 0.6822033898305084,
+  "joint_macro_f1_27": 0.6795113386530657,
+  "marginal_macro_f1_27": 0.6775212318418373,
+  "top3_disease_accuracy": 0.8813559322033898,
+  "top5_disease_accuracy": 0.9194915254237288,
+  "crop_family_accuracy": 0.8516949152542372,
+  "biological_consistency": 0.9872881355932204,
+  "macro_crop_f1_present_13": 0.828390971889424,
+  "macro_crop_f1": 0.7692201881830364,
+  "out_of_mapping_rate": 0.00423728813559322,
+  "plantdoc_test": {
+    "split": "PlantDoc/test",
+    "evaluated_samples": 236,
+    "classes_scored": 27,
+    "classes_with_zero_support": [
+      "Apple___Black_rot",
+      "Cherry_(including_sour)___Powdery_mildew",
+      "Corn_(maize)___healthy",
+      "Grape___Esca_(Black_Measles)",
+      "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)",
+      "Orange___Haunglongbing_(Citrus_greening)",
+      "Peach___Bacterial_spot",
+      "Potato___healthy",
+      "Strawberry___Leaf_scorch",
+      "Tomato___Spider_mites Two-spotted_spider_mite",
+      "Tomato___Target_Spot"
+    ],
+    "crop_family_accuracy": 0.8516949152542372,
+    "crops_present": 13,
+    "crop_macro_precision_present": 0.8605963774266379,
+    "crop_macro_recall_present": 0.8060536062696747,
+    "crop_macro_f1_present": 0.828390971889424,
+    "crop_macro_f1_14": 0.7692201881830364,
+    "marginal": {
+      "accuracy": 0.6822033898305084,
+      "balanced_accuracy": 0.6814721286943509,
+      "macro_precision": 0.7003832587165921,
+      "macro_recall": 0.6814721286943509,
+      "macro_f1": 0.6775212318418373,
+      "weighted_f1": 0.6857278539954853,
+      "top3_accuracy": 0.902542372881356,
+      "top5_accuracy": 0.940677966101695,
+      "taxonomic_consistency": 0.9703389830508474,
+      "out_of_mapping_count_pv_only_10": 1,
+      "out_of_mapping_rate_pv_only_10": 0.00423728813559322,
+      "out_of_mapping_count_absent_11": 2,
+      "out_of_mapping_rate_absent_11": 0.00847457627118644,
+      "calibration_raw": {
+        "ece_15bin": 0.1389136211893273,
+        "mce_15bin": 0.3098269627785552,
+        "brier": 0.49629097335274375,
+        "mean_confidence": 0.8076822205860539,
+        "bin_counts_15": [
+          0,
+          0,
+          3,
+          2,
+          7,
+          5,
+          9,
+          11,
+          10,
+          8,
+          5,
+          11,
+          17,
+          45,
+          103
+        ],
+        "adaptive_ece_10bin": 0.1271482794109022
+      },
+      "calibration_temp_scaled": {
+        "ece_15bin": 0.10890925864153285,
+        "mce_15bin": 0.867503735153697,
+        "brier": 0.48283331334090773,
+        "mean_confidence": 0.7595134414109973,
+        "bin_counts_15": [
+          0,
+          1,
+          4,
+          6,
+          5,
+          9,
+          9,
+          12,
+          9,
+          6,
+          12,
+          13,
+          32,
+          92,
+          26
+        ],
+        "adaptive_ece_10bin": 0.09281876510326657
+      },
+      "bootstrap_ci95": {
+        "accuracy": [
+          0.6228813559322034,
+          0.7415254237288136
+        ],
+        "macro_f1": [
+          0.6012750397917199,
+          0.7229856471406393
+        ],
+        "crop_family_accuracy": [
+          0.8050847457627118,
+          0.8940677966101694
+        ],
+        "out_of_mapping_rate": [
+          0.0,
+          0.012711864406779662
+        ],
+        "taxonomic_consistency": [
+          0.9491525423728814,
+          0.9915254237288136
+        ]
+      }
+    },
+    "hierarchical_joint": {
+      "accuracy": 0.6822033898305084,
+      "balanced_accuracy": 0.6814721286943509,
+      "macro_precision": 0.7022339800117577,
+      "macro_recall": 0.6814721286943509,
+      "macro_f1": 0.6795113386530657,
+      "weighted_f1": 0.6873753985602651,
+      "top3_accuracy": 0.8813559322033898,
+      "top5_accuracy": 0.9194915254237288,
+      "taxonomic_consistency": 0.9872881355932204,
+      "out_of_mapping_count_pv_only_10": 1,
+      "out_of_mapping_rate_pv_only_10": 0.00423728813559322,
+      "out_of_mapping_count_absent_11": 2,
+      "out_of_mapping_rate_absent_11": 0.00847457627118644,
+      "calibration_raw": {
+        "ece_15bin": 0.22564843452800729,
+        "mce_15bin": 0.597131341022417,
+        "brier": 0.5335590524066707,
+        "mean_confidence": 0.8975042616529276,
+        "bin_counts_15": [
+          0,
+          0,
+          0,
+          1,
+          2,
+          4,
+          3,
+          3,
+          11,
+          8,
+          8,
+          6,
+          8,
+          17,
+          165
+        ],
+        "adaptive_ece_10bin": 0.215918209903579
+      },
+      "calibration_temp_scaled": {
+        "ece_15bin": 0.20358163280402353,
+        "mce_15bin": 0.43740147869653134,
+        "brier": 0.5193159922484678,
+        "mean_confidence": 0.8776844087540239,
+        "bin_counts_15": [
+          0,
+          0,
+          0,
+          3,
+          2,
+          4,
+          3,
+          5,
+          12,
+          10,
+          8,
+          6,
+          10,
+          20,
+          153
+        ],
+        "adaptive_ece_10bin": 0.19548101892351524
+      },
+      "bootstrap_ci95": {
+        "accuracy": [
+          0.6228813559322034,
+          0.7415254237288136
+        ],
+        "macro_f1": [
+          0.6046793226109267,
+          0.7239238431497466
+        ],
+        "crop_family_accuracy": [
+          0.8050847457627118,
+          0.8940677966101694
+        ],
+        "out_of_mapping_rate": [
+          0.0,
+          0.012711864406779662
+        ],
+        "taxonomic_consistency": [
+          0.9703389830508474,
+          1.0
+        ]
+      }
+    },
+    "per_class_joint": {
+      "Apple___Apple_scab": {
+        "support": 10,
+        "precision": 0.8888888888888888,
+        "recall": 0.8,
+        "f1": 0.8421052631578947
+      },
+      "Apple___Cedar_apple_rust": {
+        "support": 10,
+        "precision": 0.8,
+        "recall": 0.8,
+        "f1": 0.8
+      },
+      "Apple___healthy": {
+        "support": 9,
+        "precision": 0.5833333333333334,
+        "recall": 0.7777777777777778,
+        "f1": 0.6666666666666666
+      },
+      "Blueberry___healthy": {
+        "support": 11,
+        "precision": 0.875,
+        "recall": 0.6363636363636364,
+        "f1": 0.7368421052631579
+      },
+      "Cherry_(including_sour)___healthy": {
+        "support": 10,
+        "precision": 0.625,
+        "recall": 0.5,
+        "f1": 0.5555555555555556
+      },
+      "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": {
+        "support": 4,
+        "precision": 0.2,
+        "recall": 0.5,
+        "f1": 0.2857142857142857
+      },
+      "Corn_(maize)___Common_rust_": {
+        "support": 10,
+        "precision": 1.0,
+        "recall": 0.7,
+        "f1": 0.8235294117647058
+      },
+      "Corn_(maize)___Northern_Leaf_Blight": {
+        "support": 12,
+        "precision": 0.6666666666666666,
+        "recall": 0.5,
+        "f1": 0.5714285714285714
+      },
+      "Grape___Black_rot": {
+        "support": 8,
+        "precision": 0.875,
+        "recall": 0.875,
+        "f1": 0.875
+      },
+      "Grape___healthy": {
+        "support": 12,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "Peach___healthy": {
+        "support": 9,
+        "precision": 0.75,
+        "recall": 0.6666666666666666,
+        "f1": 0.7058823529411765
+      },
+      "Pepper,_bell___Bacterial_spot": {
+        "support": 9,
+        "precision": 0.5714285714285714,
+        "recall": 0.4444444444444444,
+        "f1": 0.5
+      },
+      "Pepper,_bell___healthy": {
+        "support": 8,
+        "precision": 0.8333333333333334,
+        "recall": 0.625,
+        "f1": 0.7142857142857143
+      },
+      "Potato___Early_blight": {
+        "support": 8,
+        "precision": 0.4,
+        "recall": 0.25,
+        "f1": 0.3076923076923077
+      },
+      "Potato___Late_blight": {
+        "support": 8,
+        "precision": 0.5,
+        "recall": 0.625,
+        "f1": 0.5555555555555556
+      },
+      "Raspberry___healthy": {
+        "support": 7,
+        "precision": 0.875,
+        "recall": 1.0,
+        "f1": 0.9333333333333333
+      },
+      "Soybean___healthy": {
+        "support": 8,
+        "precision": 0.75,
+        "recall": 0.75,
+        "f1": 0.75
+      },
+      "Squash___Powdery_mildew": {
+        "support": 6,
+        "precision": 1.0,
+        "recall": 0.8333333333333334,
+        "f1": 0.9090909090909091
+      },
+      "Strawberry___healthy": {
+        "support": 8,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "Tomato___Bacterial_spot": {
+        "support": 9,
+        "precision": 0.3333333333333333,
+        "recall": 0.2222222222222222,
+        "f1": 0.26666666666666666
+      },
+      "Tomato___Early_blight": {
+        "support": 9,
+        "precision": 0.5,
+        "recall": 0.6666666666666666,
+        "f1": 0.5714285714285714
+      },
+      "Tomato___Late_blight": {
+        "support": 10,
+        "precision": 0.6428571428571429,
+        "recall": 0.9,
+        "f1": 0.75
+      },
+      "Tomato___Leaf_Mold": {
+        "support": 6,
+        "precision": 0.4,
+        "recall": 0.6666666666666666,
+        "f1": 0.5
+      },
+      "Tomato___Septoria_leaf_spot": {
+        "support": 11,
+        "precision": 0.5333333333333333,
+        "recall": 0.7272727272727273,
+        "f1": 0.6153846153846154
+      },
+      "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
+        "support": 6,
+        "precision": 0.8333333333333334,
+        "recall": 0.8333333333333334,
+        "f1": 0.8333333333333334
+      },
+      "Tomato___Tomato_mosaic_virus": {
+        "support": 10,
+        "precision": 0.8571428571428571,
+        "recall": 0.6,
+        "f1": 0.7058823529411765
+      },
+      "Tomato___healthy": {
+        "support": 8,
+        "precision": 0.6666666666666666,
+        "recall": 0.5,
+        "f1": 0.5714285714285714
+      }
+    }
+  },
+  "plantvillage_test": {
+    "split": "PlantVillage/test",
+    "evaluated_samples": 10709,
+    "classes_scored": 38,
+    "classes_with_zero_support": [],
+    "crop_family_accuracy": 0.998132411989915,
+    "crops_present": 14,
+    "crop_macro_precision_present": 0.998411287246487,
+    "crop_macro_recall_present": 0.9964121135637153,
+    "crop_macro_f1_present": 0.9974028387848711,
+    "crop_macro_f1_14": 0.9974028387848711,
+    "marginal": {
+      "accuracy": 0.9937435801662153,
+      "balanced_accuracy": 0.9918060971164049,
+      "macro_precision": 0.9923155344251021,
+      "macro_recall": 0.9918060971164049,
+      "macro_f1": 0.992032781802599,
+      "weighted_f1": 0.9937515760458606,
+      "top3_accuracy": 0.999252964795966,
+      "top5_accuracy": 0.999626482397983,
+      "taxonomic_consistency": 0.999252964795966,
+      "out_of_mapping_count_pv_only_10": 3146,
+      "out_of_mapping_rate_pv_only_10": 0.2937715939863666,
+      "out_of_mapping_count_absent_11": 0,
+      "out_of_mapping_rate_absent_11": 0.0,
+      "calibration_raw": {
+        "ece_15bin": 0.04446051111701303,
+        "mce_15bin": 0.7640812392553092,
+        "brier": 0.012237608798884254,
+        "mean_confidence": 0.9497711796085736,
+        "bin_counts_15": [
+          0,
+          0,
+          0,
+          2,
+          4,
+          5,
+          4,
+          19,
+          21,
+          19,
+          31,
+          36,
+          85,
+          576,
+          9907
+        ]
+      },
+      "calibration_temp_scaled": {
+        "ece_15bin": 0.08133230061059318,
+        "mce_15bin": 0.8177430181716594,
+        "brier": 0.017344101001556585,
+        "mean_confidence": 0.9124505589924655,
+        "bin_counts_15": [
+          0,
+          0,
+          1,
+          2,
+          6,
+          6,
+          11,
+          25,
+          21,
+          31,
+          37,
+          78,
+          277,
+          8187,
+          2027
+        ]
+      },
+      "bootstrap_ci95": {
+        "accuracy": [
+          0.9922495097581474,
+          0.995144271173779
+        ],
+        "macro_f1": [
+          0.9898154434608368,
+          0.9940988838326251
+        ],
+        "crop_family_accuracy": [
+          0.9971986179848725,
+          0.9988817816789617
+        ],
+        "out_of_mapping_rate": [
+          0.28527406854048,
+          0.30226911943225326
+        ],
+        "taxonomic_consistency": [
+          0.9986926883929406,
+          0.9997198617984873
+        ]
+      }
+    },
+    "hierarchical_joint": {
+      "accuracy": 0.9936502007657111,
+      "balanced_accuracy": 0.9916436539715054,
+      "macro_precision": 0.9921835766914646,
+      "macro_recall": 0.9916436539715054,
+      "macro_f1": 0.9918843855904038,
+      "weighted_f1": 0.9936590310494412,
+      "top3_accuracy": 0.999252964795966,
+      "top5_accuracy": 0.9993463441964703,
+      "taxonomic_consistency": 0.9995331029974788,
+      "out_of_mapping_count_pv_only_10": 3146,
+      "out_of_mapping_rate_pv_only_10": 0.2937715939863666,
+      "out_of_mapping_count_absent_11": 0,
+      "out_of_mapping_rate_absent_11": 0.0,
+      "calibration_raw": {
+        "ece_15bin": 0.004276774285579994,
+        "mce_15bin": 0.2846341128611785,
+        "brier": 0.010303491289815498,
+        "mean_confidence": 0.9901867771664054,
+        "bin_counts_15": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          3,
+          3,
+          8,
+          16,
+          21,
+          17,
+          27,
+          29,
+          78,
+          10506
+        ]
+      },
+      "calibration_temp_scaled": {
+        "ece_15bin": 0.009855401561384704,
+        "mce_15bin": 0.7506856053661803,
+        "brier": 0.010362718799895938,
+        "mean_confidence": 0.9849157385932082,
+        "bin_counts_15": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          5,
+          11,
+          20,
+          23,
+          26,
+          23,
+          42,
+          114,
+          10441
+        ]
+      },
+      "bootstrap_ci95": {
+        "accuracy": [
+          0.992156130357643,
+          0.995144271173779
+        ],
+        "macro_f1": [
+          0.9895762958916978,
+          0.99397629853054
+        ],
+        "crop_family_accuracy": [
+          0.9971986179848725,
+          0.9988817816789617
+        ],
+        "out_of_mapping_rate": [
+          0.28527406854048,
+          0.30226911943225326
+        ],
+        "taxonomic_consistency": [
+          0.9991595853954618,
+          0.9999066205994958
+        ]
+      }
+    },
+    "per_class_joint": {
+      "Apple___Apple_scab": {
+        "support": 127,
+        "precision": 0.984251968503937,
+        "recall": 0.984251968503937,
+        "f1": 0.984251968503937
+      },
+      "Apple___Black_rot": {
+        "support": 146,
+        "precision": 0.9931972789115646,
+        "recall": 1.0,
+        "f1": 0.9965870307167235
+      },
+      "Apple___Cedar_apple_rust": {
+        "support": 52,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "Apple___healthy": {
+        "support": 286,
+        "precision": 0.993006993006993,
+        "recall": 0.993006993006993,
+        "f1": 0.993006993006993
+      },
+      "Blueberry___healthy": {
+        "support": 324,
+        "precision": 0.9908256880733946,
+        "recall": 1.0,
+        "f1": 0.9953917050691244
+      },
+      "Cherry_(including_sour)___Powdery_mildew": {
+        "support": 219,
+        "precision": 1.0,
+        "recall": 0.9954337899543378,
+        "f1": 0.9977116704805492
+      },
+      "Cherry_(including_sour)___healthy": {
+        "support": 123,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": {
+        "support": 107,
+        "precision": 0.9523809523809523,
+        "recall": 0.9345794392523364,
+        "f1": 0.9433962264150944
+      },
+      "Corn_(maize)___Common_rust_": {
+        "support": 217,
+        "precision": 0.9953917050691244,
+        "recall": 0.9953917050691244,
+        "f1": 0.9953917050691244
+      },
+      "Corn_(maize)___Northern_Leaf_Blight": {
+        "support": 220,
+        "precision": 0.963963963963964,
+        "recall": 0.9727272727272728,
+        "f1": 0.9683257918552036
+      },
+      "Corn_(maize)___healthy": {
+        "support": 250,
+        "precision": 0.996,
+        "recall": 0.996,
+        "f1": 0.996
+      },
+      "Grape___Black_rot": {
+        "support": 168,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "Grape___Esca_(Black_Measles)": {
+        "support": 284,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": {
+        "support": 204,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "Grape___healthy": {
+        "support": 100,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "Orange___Haunglongbing_(Citrus_greening)": {
+        "support": 980,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "Peach___Bacterial_spot": {
+        "support": 542,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "Peach___healthy": {
+        "support": 71,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "Pepper,_bell___Bacterial_spot": {
+        "support": 166,
+        "precision": 1.0,
+        "recall": 0.9939759036144579,
+        "f1": 0.9969788519637462
+      },
+      "Pepper,_bell___healthy": {
+        "support": 283,
+        "precision": 0.9964664310954063,
+        "recall": 0.9964664310954063,
+        "f1": 0.9964664310954063
+      },
+      "Potato___Early_blight": {
+        "support": 164,
+        "precision": 0.9939393939393939,
+        "recall": 1.0,
+        "f1": 0.9969604863221885
+      },
+      "Potato___Late_blight": {
+        "support": 212,
+        "precision": 1.0,
+        "recall": 0.9716981132075472,
+        "f1": 0.9856459330143541
+      },
+      "Potato___healthy": {
+        "support": 32,
+        "precision": 1.0,
+        "recall": 0.96875,
+        "f1": 0.9841269841269841
+      },
+      "Raspberry___healthy": {
+        "support": 162,
+        "precision": 1.0,
+        "recall": 0.9938271604938271,
+        "f1": 0.9969040247678018
+      },
+      "Soybean___healthy": {
+        "support": 973,
+        "precision": 1.0,
+        "recall": 0.9969167523124358,
+        "f1": 0.9984559958826557
+      },
+      "Squash___Powdery_mildew": {
+        "support": 378,
+        "precision": 1.0,
+        "recall": 0.9920634920634921,
+        "f1": 0.9960159362549801
+      },
+      "Strawberry___Leaf_scorch": {
+        "support": 200,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "Strawberry___healthy": {
+        "support": 80,
+        "precision": 0.9876543209876543,
+        "recall": 1.0,
+        "f1": 0.9937888198757764
+      },
+      "Tomato___Bacterial_spot": {
+        "support": 436,
+        "precision": 1.0,
+        "recall": 0.9954128440366973,
+        "f1": 0.9977011494252873
+      },
+      "Tomato___Early_blight": {
+        "support": 215,
+        "precision": 0.9587155963302753,
+        "recall": 0.9720930232558139,
+        "f1": 0.9653579676674365
+      },
+      "Tomato___Late_blight": {
+        "support": 375,
+        "precision": 0.9790575916230366,
+        "recall": 0.9973333333333333,
+        "f1": 0.988110964332893
+      },
+      "Tomato___Leaf_Mold": {
+        "support": 172,
+        "precision": 0.9942196531791907,
+        "recall": 1.0,
+        "f1": 0.9971014492753624
+      },
+      "Tomato___Septoria_leaf_spot": {
+        "support": 337,
+        "precision": 0.996996996996997,
+        "recall": 0.9851632047477745,
+        "f1": 0.991044776119403
+      },
+      "Tomato___Spider_mites Two-spotted_spider_mite": {
+        "support": 320,
+        "precision": 0.9694189602446484,
+        "recall": 0.990625,
+        "f1": 0.9799072642967542
+      },
+      "Tomato___Target_Spot": {
+        "support": 288,
+        "precision": 0.9724137931034482,
+        "recall": 0.9791666666666666,
+        "f1": 0.9757785467128027
+      },
+      "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
+        "support": 1100,
+        "precision": 1.0,
+        "recall": 0.9927272727272727,
+        "f1": 0.9963503649635036
+      },
+      "Tomato___Tomato_mosaic_virus": {
+        "support": 66,
+        "precision": 1.0,
+        "recall": 0.9848484848484849,
+        "f1": 0.9923664122137404
+      },
+      "Tomato___healthy": {
+        "support": 330,
+        "precision": 0.9850746268656716,
+        "recall": 1.0,
+        "f1": 0.9924812030075187
+      }
+    }
+  },
+  "plantvillage_formerly_poisoned_4_classes": {
+    "Apple___Black_rot": {
+      "support": 146,
+      "precision": 0.9931972789115646,
+      "recall": 1.0,
+      "f1": 0.9965870307167235
+    },
+    "Cherry_(including_sour)___Powdery_mildew": {
+      "support": 219,
+      "precision": 1.0,
+      "recall": 0.9954337899543378,
+      "f1": 0.9977116704805492
+    },
+    "Peach___Bacterial_spot": {
+      "support": 542,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "Tomato___Target_Spot": {
+      "support": 288,
+      "precision": 0.9724137931034482,
+      "recall": 0.9791666666666666,
+      "f1": 0.9757785467128027
+    }
+  },
+  "plantvillage_only_10_classes": {
+    "Apple___Black_rot": {
+      "support": 146,
+      "precision": 0.9931972789115646,
+      "recall": 1.0,
+      "f1": 0.9965870307167235
+    },
+    "Cherry_(including_sour)___Powdery_mildew": {
+      "support": 219,
+      "precision": 1.0,
+      "recall": 0.9954337899543378,
+      "f1": 0.9977116704805492
+    },
+    "Corn_(maize)___healthy": {
+      "support": 250,
+      "precision": 0.996,
+      "recall": 0.996,
+      "f1": 0.996
+    },
+    "Grape___Esca_(Black_Measles)": {
+      "support": 284,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": {
+      "support": 204,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "Orange___Haunglongbing_(Citrus_greening)": {
+      "support": 980,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "Peach___Bacterial_spot": {
+      "support": 542,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "Potato___healthy": {
+      "support": 32,
+      "precision": 1.0,
+      "recall": 0.96875,
+      "f1": 0.9841269841269841
+    },
+    "Strawberry___Leaf_scorch": {
+      "support": 200,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "Tomato___Target_Spot": {
+      "support": 288,
+      "precision": 0.9724137931034482,
+      "recall": 0.9791666666666666,
+      "f1": 0.9757785467128027
+    }
+  }
 }
