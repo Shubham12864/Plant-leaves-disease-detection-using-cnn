@@ -11,7 +11,7 @@ To resolve this failure mode under a strictly **zero-leakage split protocol**, t
 - **Interactive Edge Web App (PWA / Static Space)**: [`deploy/hf_static_space/`](deploy/hf_static_space/README.md) · [Hugging Face Space](https://huggingface.co/spaces/Shubham12864/plant-leaf-disease-detection-using-cnn)
   - *Runs client-side via `onnxruntime-web` using `unified_gated_plant_cnn_web.onnx` (`33.97 MB`, `-68.50%`, `ConvInteger`-free) with synchronized `calibration_config.json` and `taxonomy_bundle.json`.*
 - **Model Hub & Gradio App**: [`deploy/hf_model/`](deploy/hf_model/README.md) · [`app.py`](app.py) · [Hugging Face Model Hub](https://huggingface.co/Shubham12864/plant-leaf-disease-detection-using-cnn)
-  - *Note on deployment sync: updated 2026-12-06 weights, ONNX graphs, and static PWA assets are verified locally; pushing updates to Hugging Face Hub/Spaces via `scripts/push_to_huggingface.py` requires an `HF_TOKEN`.*
+  - *Published live on 2026-12-06 via `scripts/push_to_huggingface.py`: updated weights (`.pt`), ONNX FP32/INT8/Web graphs, `calibration_config.json`, `taxonomy_bundle.json`, and the offline-capable static PWA Space are live on Hugging Face.*
 
 ---
 
@@ -115,7 +115,7 @@ Details: [field gap](reports/field_gap/FIELD_GAP_RESULTS.md), [mechanism](report
 | ONNX FP32 / INT8 / Web-Hybrid export & 616-img parity | Done (33.97 MB Web-Hybrid, 65.31 ms, 99.58% parity) |
 | Automated pytest suite & reproducibility gates | Done (74-test suite: 68 passed, 6 baseline-checkpoint skips; 6 gates in `run_all.py --check`) |
 | Paper, thesis, submission report, defect register | Done (`paper/paper.pdf`, `thesis/submission/build/main.pdf`) |
-| Hugging Face remote push (`deploy/` already synced locally) | Ready (`HF_TOKEN` required when deploying) |
+| Hugging Face Model Hub & Static PWA Space (`deploy/`) | Done (published live via `scripts/push_to_huggingface.py`) |
 
 ---
 
